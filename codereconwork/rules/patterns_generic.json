@@ -45,6 +45,7 @@
       "severity": "medium",
       "confidence": "medium",
       "keywords": ["debug", "development"],
+      "not_languages": ["python", "html", "text", "jinja", "template"],
       "regex": "(?i)\\b(?:debug|DEBUG_MODE|APP_DEBUG|FLASK_DEBUG|DJANGO_DEBUG)\\s*[=:]\\s*[\"']?(?:true|1|on|yes)\\b",
       "not_paths": ["*test*", "*spec*", "*.example", "*.sample", "*.template", "docker-compose.override.yml", "docker-compose.dev.yml"],
       "cwe": "CWE-489",
@@ -92,7 +93,7 @@
       "severity": "low",
       "confidence": "medium",
       "keywords": ["0.0.0.0", "::"],
-      "regex": "(?i)(?:host|bind|address|listen|interface)\\w*\\s*[=:]\\s*[\"']?(0\\.0\\.0\\.0|::)[\"']?",
+      "regex": "(?i)(?:host|bind|address|listen|interface)\\w*\\s*[=:]\\s*[\"']?(0\\.0\\.0\\.0|::)(?![\\w:.])",
       "group": 1,
       "tags": ["exposure", "hardening"],
       "remediation": "Binding to 0.0.0.0 exposes the service on every interface, including public ones. Bind to 127.0.0.1 unless it genuinely needs to be reachable externally, and put a firewall in front of it either way."
@@ -116,7 +117,7 @@
       "confidence": "medium",
       "match_in_comments": true,
       "keywords": ["todo", "fixme", "hack", "xxx", "insecure", "vulnerable", "workaround"],
-      "regex": "(?i)(?://|#|/\\*|<!--|--)\\s*(?:TODO|FIXME|HACK|XXX|BUG|WARNING|NOTE)\\b[^\\n]{0,120}?\\b(?:secur\\w*|insecure|vulnerab\\w*|exploit\\w*|inject\\w*|auth\\w*|permission\\w*|sanitiz\\w*|escap\\w*|validat\\w*|encrypt\\w*|password|token|credential|unsafe|temporar\\w*\\s+fix|bypass)\\b",
+      "regex": "(?i)(?://|#|/\\*|<!--|--)\\s*(?:TODO|FIXME|HACK|XXX|(?-i:BUG|WARNING|NOTE))\\b[^\\n]{0,120}?\\b(?:secur\\w*|insecure|vulnerab\\w*|exploit\\w*|inject\\w*|auth\\w*|permission\\w*|sanitiz\\w*|escap\\w*|validat\\w*|encrypt\\w*|password|token|credential|unsafe|temporar\\w*\\s+fix|bypass)\\b",
       "tags": ["hygiene", "informational"],
       "remediation": "Someone already knew about this. Worth reading before shipping - self-flagged security debt is unusually high-signal."
     },

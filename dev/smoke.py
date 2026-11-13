@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from codereconwork.core.context import Config, ScanContext  # noqa: E402
 from codereconwork.core.engine import run_code_modules, select_modules  # noqa: E402
 from codereconwork.core.rules import load_all_builtin  # noqa: E402
-from codereconwork.core.walker import collect  # noqa: E402
+from codereconwork.core.walker import collect, language_for  # noqa: E402
 import codereconwork.modules  # noqa: E402,F401  - populates the module registry
 
 # Credentials below are the vendors' own published example values, chosen deliberately so
@@ -45,6 +45,7 @@ AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
 GITHUB_TOKEN = "ghp_16C7e42F292c6912E7710c838347Ae178B4a"
 SLACK_BOT = "{SLACK_TOKEN}"
 DATABASE_URL = "postgres://admin:s3cr3tP4ssw0rd99@db.internal:5432/prod"
+db_password = "password"
 ''',
     # Every value here must be rejected by the heuristics. This is the half of the test
     # that decides whether anyone keeps the tool switched on.
@@ -68,6 +69,8 @@ EXPECTED_RULES = {
     "secret.github.personal-access-token",
     "secret.slack.token",
     "secret.db.connection-string",
+    # A weak password is still a hardcoded password; it must not pass as a placeholder.
+    "secret.generic.password",
 }
 
 
@@ -125,6 +128,11 @@ def main() -> int:
         # 3. no near-miss produced a finding
         if by_path.get("near_misses.py"):
             failures.append(f"{by_path['near_misses.py']} false positive(s) in near_misses.py")
+
+        # 5. dotenv files are classified, whatever their suffix
+        for name in (".env", ".env.local", ".env.production"):
+            if language_for(name) != "dotenv":
+                failures.append(f"{name} classified as {language_for(name)!r}, not dotenv")
 
         # 4. nothing was printed in full. Checked against the fixture's own literals.
         live_values = [

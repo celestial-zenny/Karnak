@@ -599,6 +599,12 @@ _MARK_SAFE = frozenset(
 )
 # tarfile's 3.12 extraction filters. "fully_trusted" is the unsafe one, so it is absent.
 _SAFE_EXTRACT_FILTERS = frozenset({"data", "tar"})
+_ARCHIVE_OPENERS = frozenset(
+    {"tarfile.open", "tarfile.TarFile", "tarfile.TarFile.open", "zipfile.ZipFile", "shutil.unpack_archive"}
+)
+# `.extract()` is a common method name (OpenTelemetry's `propagate.extract(headers)`), so
+# without proof the receiver came from an archive opener, it must at least be named like one.
+_ARCHIVE_NAME = re.compile(r"(?i)(?:tar|zip|archive)|^(?:tf|zf|arc)$")
 _EXECUTE_METHODS = frozenset({"execute", "executemany", "executescript", "raw"})
 
 
@@ -664,7 +670,11 @@ def _is_sentinel(node: ast.AST) -> bool:
     if not name:
         return False
     leaf = name.split(".")[-1]
-    return len(leaf) > 1 and leaf.isupper()
+    if len(leaf) > 1 and leaf.isupper():
+        return True
+    # `sqlparse.tokens.Name`, `TokenType.Block`: a class or enum member reached through a
+    # module or class, never a value someone typed.
+    return "." in name and leaf[:1].isupper()
 
 
 def _is_interpolation(node: ast.AST) -> bool:
@@ -714,11 +724,14 @@ class PythonAstAnalyzer(ast.NodeVisitor):
         self._scopes: List[Dict[str, ast.expr]] = []
         self._func_names: List[str] = []
         self._assign_targets: List[Tuple[str, ...]] = []
+        # names bound to tarfile.open(...) / zipfile.ZipFile(...) anywhere in the file
+        self._archive_names: Set[str] = set()
 
     # -- infrastructure ---------------------------------------------------------------
 
     def run(self, tree: ast.Module) -> List[Finding]:
         self._collect_imports(tree)
+        self._collect_archive_names(tree)
         self._push_scope(tree.body)
         self.visit(tree)
         self._scopes.pop()
@@ -751,6 +764,26 @@ class PythonAstAnalyzer(ast.NodeVisitor):
                         continue
                     local = alias.asname or alias.name
                     self.aliases[local] = f"{base}.{alias.name}" if base else alias.name
+
+    def _collect_archive_names(self, tree: ast.AST) -> None:
+        """Record names bound to an archive opener, by assignment or `with ... as`.
+
+        File-wide rather than scoped: the extract check only needs to know a name has
+        ever held an archive, and over-including costs nothing but a finding on an
+        `.extract()` that was already suspicious.
+        """
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                pairs = [(t, node.value) for t in node.targets]
+            elif isinstance(node, (ast.With, ast.AsyncWith)):
+                pairs = [(i.optional_vars, i.context_expr) for i in node.items if i.optional_vars]
+            else:
+                continue
+            for target, value in pairs:
+                if isinstance(value, ast.Call) and self.canonical(value.func) in _ARCHIVE_OPENERS:
+                    name = _dotted(target)
+                    if name:
+                        self._archive_names.add(name)
 
     def canonical(self, node: ast.AST) -> Optional[str]:
         """Dotted name with its head rewritten through the import table.
@@ -1276,6 +1309,19 @@ class PythonAstAnalyzer(ast.NodeVisitor):
         # checking both places would report the same line twice.
 
     def _check_settings_assignment(self, node: ast.Assign, names: Sequence[str]) -> None:
+        # `DEBUG = True` in a settings module, `app.debug = True` on an app object. A
+        # plain local `debug = True` is a variable, not a framework switch.
+        if _is_truthy_const(node.value) and any(
+            (isinstance(t, ast.Name) and t.id == "DEBUG")
+            or (isinstance(t, ast.Attribute) and t.attr in ("debug", "DEBUG"))
+            for t in node.targets
+        ):
+            self._report(
+                "debug",
+                node,
+                "Debug mode is switched on here; framework debug pages leak settings and "
+                "stack traces, and Werkzeug's debugger executes code.",
+            )
         if "ALLOWED_HOSTS" not in names:
             return
         value = node.value
@@ -1333,6 +1379,12 @@ class PythonAstAnalyzer(ast.NodeVisitor):
     def _check_extractall(self, node: ast.Call, attr: Optional[str]) -> None:
         if attr not in ("extractall", "extract"):
             return
+        if attr == "extract" and isinstance(node.func, ast.Attribute):
+            receiver = _dotted(node.func.value) or ""
+            if receiver not in self._archive_names and not _ARCHIVE_NAME.search(
+                receiver.rsplit(".", 1)[-1]
+            ):
+                return
         filt = _keyword(node, "filter")
         if filt is not None and _is_str_const(filt) and filt.value in _SAFE_EXTRACT_FILTERS:
             return
@@ -1420,7 +1472,9 @@ class PythonAstAnalyzer(ast.NodeVisitor):
                     macish = f".{func.attr}()"
                     break
             name = _dotted(side)
-            if name and _MAC_NAME.search(name):
+            # Judge the leaf: `token.contents` is a field of a lexer token, while
+            # `self.reset_token` is the token itself.
+            if name and _MAC_NAME.search(name.rsplit(".", 1)[-1]):
                 macish = name
                 break
         if macish is None:

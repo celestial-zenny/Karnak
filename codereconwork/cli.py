@@ -38,7 +38,7 @@ from .core.engine import ModuleResult, REGISTRY, run_code_modules, run_live_modu
 from .core.finding import Confidence, Finding, Severity, dedupe
 from .core.heuristics import is_test_context
 from .core.rules import RuleError, load_all_builtin, load_pack
-from .core.walker import DEFAULT_MAX_BYTES, collect
+from .core.walker import DEFAULT_MAX_BYTES, collect, language_for
 from .report import ReportPayload, json_out, sarif, terminal
 
 # Importing the modules package is what populates the registry, via @register side
@@ -521,10 +521,13 @@ _GENERIC_SECRET_RULES = (
     "secret.url.basic-auth",
     "secret.db.connection-string",
 )
+# Prose, where `https://user:pass@proxy` is an example. Pattern rules already skip it.
+_PROSE_LANGUAGES = frozenset({"markdown", "rst", "asciidoc"})
 
 
 def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -> List[Finding]:
-    """Drop code-pattern and generic-secret findings in test, fixture, doc and example paths.
+    """Drop code-pattern and generic-secret findings in test, fixture, doc and example paths,
+    and generic secrets in prose files (READMEs, changelogs).
 
     On real projects most findings land there (on the dev/corpus.py set, 331 of 468), and
     almost none of them are reachable by an attacker. They are counted in a note rather
@@ -535,10 +538,10 @@ def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -
     kept: List[Finding] = []
     hidden = 0
     for f in findings:
-        if (
-            f.path
-            and is_test_context(f.path)
-            and (f.module == "patterns" or f.rule_id.startswith(_GENERIC_SECRET_RULES))
+        generic = f.rule_id.startswith(_GENERIC_SECRET_RULES)
+        if f.path and (
+            (is_test_context(f.path) and (generic or f.module == "patterns"))
+            or (generic and language_for(Path(f.path).name) in _PROSE_LANGUAGES)
         ):
             hidden += 1
             continue

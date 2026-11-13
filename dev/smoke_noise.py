@@ -47,6 +47,10 @@ def test_roundtrip(obj):
     password = "Tr0ub4dor-and-3"
     assert pickle.loads(pickle.dumps(obj)) == obj
 ''',
+    # Prose: a credential-shaped URL in a README is an example of the syntax.
+    "README.md": '''
+Set a proxy with `https_proxy=http://user:pass@proxy.local:8080`.
+''',
     "frontend/login.component.spec.ts": '''
 it('logs in', () => {
   localStorage.setItem('token', response.token)
@@ -102,7 +106,7 @@ def main() -> int:
         "a vendor-format key in a test file was hidden; those leak for real",
     )
     check(
-        not any(path.startswith(("tests/", "frontend/")) and not rule.startswith("secret.aws")
+        not any(path.startswith(("tests/", "frontend/", "README")) and not rule.startswith("secret.aws")
                 for path, rule in hits(default)),
         f"test-code noise survived the default run: {sorted(hits(default))}",
     )
@@ -110,6 +114,7 @@ def main() -> int:
         ("tests/test_models.py", "pattern.python.unsafe-deserialization"),
         ("tests/test_models.py", "secret.generic.password"),
         ("frontend/login.component.spec.ts", "pattern.js.token-in-localstorage"),
+        ("README.md", "secret.url.basic-auth"),
     }
     check(
         expected_hidden <= hidden,

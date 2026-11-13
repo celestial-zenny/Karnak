@@ -107,6 +107,9 @@ def language_for(name: str) -> Optional[str]:
     # Dockerfile.prod, Dockerfile.dev, ...
     if lower.startswith("dockerfile"):
         return "dockerfile"
+    # .env, .env.local, .env.production: splitext(".env") has no extension at all.
+    if lower == ".env" or lower.startswith(".env."):
+        return "dotenv"
     ext = os.path.splitext(lower)[1]
     return LANGUAGE_BY_EXT.get(ext)
 
