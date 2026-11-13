@@ -36,6 +36,7 @@ from . import __version__
 from .core.context import AuditLog, Config, LiveContext, ScanContext, ScopeGuard
 from .core.engine import ModuleResult, REGISTRY, run_code_modules, run_live_modules, select_modules
 from .core.finding import Confidence, Finding, Severity, dedupe
+from .core.heuristics import is_test_context
 from .core.rules import RuleError, load_all_builtin, load_pack
 from .core.walker import DEFAULT_MAX_BYTES, collect
 from .report import ReportPayload, json_out, sarif, terminal
@@ -212,6 +213,12 @@ def _add_scan_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="ignore '# coderecon:ignore' comments",
     )
+    group.add_argument(
+        "--include-tests",
+        action="store_true",
+        help="report code patterns and generic secrets found in tests, fixtures, docs "
+             "and examples (hidden by default, and always counted)",
+    )
 
 
 def _add_live_flags(parser: argparse.ArgumentParser) -> None:
@@ -334,6 +341,7 @@ def config_from_args(args: argparse.Namespace, root: Path) -> Config:
         live_http_paths=not getattr(args, "no_http_paths", False),
         subdomain_discovery=not getattr(args, "no_subdomain_discovery", False),
         baseline=Path(args.baseline) if getattr(args, "baseline", None) else None,
+        include_tests=getattr(args, "include_tests", False),
         fail_on=fail_on,
         no_color=getattr(args, "no_color", False),
         verbose=getattr(args, "verbose", False),
@@ -504,6 +512,44 @@ def _host_only(target: str) -> str:
 # Suppression
 # --------------------------------------------------------------------------------------
 
+# Secret rules with no vendor-issued format to anchor them. In test code these match
+# `password="hunter2"` and fixture JWTs, not credentials. A vendor-format token (AKIA...,
+# ghp_..., xoxb-...) or a private key in a test file is kept: those leak for real.
+_GENERIC_SECRET_RULES = (
+    "secret.generic.",
+    "secret.jwt",
+    "secret.url.basic-auth",
+    "secret.db.connection-string",
+)
+
+
+def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -> List[Finding]:
+    """Drop code-pattern and generic-secret findings in test, fixture, doc and example paths.
+
+    On real projects most findings land there (on the dev/corpus.py set, 331 of 468), and
+    almost none of them are reachable by an attacker. They are counted in a note rather
+    than dropped in silence, and `--include-tests` brings them back.
+    """
+    if config.include_tests:
+        return findings
+    kept: List[Finding] = []
+    hidden = 0
+    for f in findings:
+        if (
+            f.path
+            and is_test_context(f.path)
+            and (f.module == "patterns" or f.rule_id.startswith(_GENERIC_SECRET_RULES))
+        ):
+            hidden += 1
+            continue
+        kept.append(f)
+    if hidden:
+        notes.append(
+            f"{hidden} finding(s) in tests, fixtures, docs or examples were hidden "
+            f"(code patterns and generic secrets); --include-tests shows them"
+        )
+    return kept
+
 
 def _apply_suppressions(
     findings: List[Finding],
@@ -513,13 +559,15 @@ def _apply_suppressions(
     *,
     inline: bool,
 ) -> Tuple[List[Finding], int]:
-    """Filter findings through the baseline and inline comments.
+    """Filter findings through test-code hiding, the baseline and inline comments.
 
-    Returns the survivors and how many were suppressed. A failure to *load* a baseline is
+    Returns the survivors and how many the baseline and inline comments suppressed; the
+    test-code count goes into `notes` instead. A failure to *load* a baseline is
     fatal (the user asked for it explicitly and a silently ignored baseline means CI
     passes on findings it should have shown); a failure to check one file is not, because
     `core.suppress` is specified to fail closed and keep the finding.
     """
+    findings = _hide_test_code(findings, config, notes)
     suppress = _suppress_module()
     if suppress is None:
         if config.baseline is not None:

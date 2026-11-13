@@ -68,6 +68,9 @@ class Config:
 
     # --- reporting -------------------------------------------------------------------
     baseline: Optional[Path] = None
+    # Code patterns and generic secrets in test/fixture/doc paths are hidden (and
+    # counted) unless this is set. See cli._hide_test_code.
+    include_tests: bool = False
     fail_on: Optional[Severity] = Severity.HIGH
     no_color: bool = False
     verbose: bool = False

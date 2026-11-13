@@ -401,6 +401,7 @@ class ReportPayload:
             "history_depth": config.history_depth,
             "max_findings_per_rule_per_file": config.max_findings_per_rule_per_file,
             "verify_secrets": config.verify_secrets,
+            "include_tests": config.include_tests,
             "fail_on": config.fail_on.label if config.fail_on else None,
             "baseline": _safe_path(self.baseline_path) if self.baseline_path else None,
         }

@@ -1,0 +1,22 @@
+{
+  "description": "Pinned public repositories for dev/corpus.py. 'real' projects are ordinary, well-maintained code: nearly everything reported there is noise to drive down. 'vulnerable' projects are deliberately insecure training apps: what is reported there is mostly real, and a drop is a recall regression to explain.",
+  "repos": [
+    {"name": "django", "kind": "real", "url": "https://github.com/django/django", "commit": "8e4e95da9b5b751923cd80989d9ece4b6c6fb1a3"},
+    {"name": "flask", "kind": "real", "url": "https://github.com/pallets/flask", "commit": "d086db856be187255b8ec61ef409357393020f32"},
+    {"name": "requests", "kind": "real", "url": "https://github.com/psf/requests", "commit": "611c6162cbc4ac2020a2f91c7cfa4f3abf9bbb60"},
+    {"name": "fastapi", "kind": "real", "url": "https://github.com/fastapi/fastapi", "commit": "12e66580a897db716fc8c902e51e1582f34a5745"},
+    {"name": "express", "kind": "real", "url": "https://github.com/expressjs/express", "commit": "0dee2c52c7c873498f8ed7d8ee4ddd0a04d3ada8"},
+    {"name": "gin", "kind": "real", "url": "https://github.com/gin-gonic/gin", "commit": "0f09c3a9b4626d9fe9979cf4d0521d6ae32ab646"},
+    {"name": "spring-petclinic", "kind": "real", "url": "https://github.com/spring-projects/spring-petclinic", "commit": "500158f732419217507c7656904b8e6aa1bcc0d6"},
+    {"name": "sinatra", "kind": "real", "url": "https://github.com/sinatra/sinatra", "commit": "cb22afd7902b566b6eaba6c4ea89739494a65d12"},
+    {"name": "terraform-aws-vpc", "kind": "real", "url": "https://github.com/terraform-aws-modules/terraform-aws-vpc", "commit": "b3abd6df2ecf052451a361ed55b8f06f8742a795"},
+    {"name": "nvm", "kind": "real", "url": "https://github.com/nvm-sh/nvm", "commit": "09e620c401382f4b3d3147333dd64c1e09188fdb"},
+    {"name": "juice-shop", "kind": "vulnerable", "url": "https://github.com/juice-shop/juice-shop", "commit": "399fba76194305a312693eee44f4df64bdf0c3ce"},
+    {"name": "NodeGoat", "kind": "vulnerable", "url": "https://github.com/OWASP/NodeGoat", "commit": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8"},
+    {"name": "Vulnerable-Flask-App", "kind": "vulnerable", "url": "https://github.com/we45/Vulnerable-Flask-App", "commit": "b6a4f97afd466e83e1f60781494252dec1c37039"},
+    {"name": "DVWA", "kind": "vulnerable", "url": "https://github.com/digininja/DVWA", "commit": "a1978a2fed195acd093010af6395f86a281537ca"},
+    {"name": "WebGoat", "kind": "vulnerable", "url": "https://github.com/WebGoat/WebGoat", "commit": "4e98f1cbbf896fdd06edcc9930515ebe0ade7c69"},
+    {"name": "railsgoat", "kind": "vulnerable", "url": "https://github.com/OWASP/railsgoat", "commit": "f5951f13089d85c979de09e7da3c8c0fb982f94a"},
+    {"name": "terragoat", "kind": "vulnerable", "url": "https://github.com/bridgecrewio/terragoat", "commit": "729f8da62c6a85ce4af5ad3d123de97776d954c4"}
+  ]
+}

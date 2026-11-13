@@ -71,6 +71,18 @@ Exit codes are built for CI:
 `2` outranks `1` on purpose. An incomplete scan must never report "found things" as if
 the scan were whole.
 
+### Tests, fixtures, docs and examples
+
+Code patterns and generic secrets (`password = "..."`, JWTs, `user:pass@` URLs) found in
+test, fixture, doc and example paths are **hidden by default and always counted**: the
+report says how many, and `--include-tests` shows them. Vendor-format credentials
+(`AKIA...`, `ghp_...`, `xoxb-...`) and private keys are reported wherever they are,
+because real ones leak through test files constantly.
+
+Test paths are recognised by name (`tests/`, `spec/`, `fixtures/`, `docs/`, `examples/`,
+`test_*.py`, `*.spec.ts`, ...). A production file that happens to be named like a test is
+hidden too; on an assessment where that matters, pass `--include-tests`.
+
 ### Adopting it on a codebase that already has findings
 
 Record what's there today, then fail the build only on what's new:
@@ -127,8 +139,8 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
 - `live/` (DNS, certificate transparency, TCP connect, TLS, HTTP headers). The CLI
   surface exists and the authorization gate is implemented and tested, but there are no
   probe modules behind it. `recon live` will refuse to do anything useful.
-- Test fixtures. The false-positive suite is the next real milestone, and until it lands
-  **expect some noise.** Current smoke coverage: 6 suites, all passing.
+- A committed clean-code fixture. Noise is measured instead by `dev/corpus.py` (below);
+  **expect some noise** while it comes down. Current smoke coverage: 7 suites, all passing.
 
 ## Design invariants
 
@@ -158,6 +170,19 @@ including when a metadata IP is passed in `--scope` explicitly. Every host and p
 touched can be appended to an `--audit-log`.
 
 Only scan things you own or have written permission to test.
+
+## Measuring noise
+
+`dev/corpus.py` scans 17 pinned public repositories, ten ordinary projects (Django, Flask,
+Express, Gin, ...) and seven deliberately vulnerable training apps (Juice Shop, WebGoat,
+DVWA, ...), and diffs per-rule counts against `dev/corpus_baseline.json`. Findings on the
+ordinary projects are nearly all noise, so a rise there fails the run; a fall on a
+training app is flagged for explanation as possible lost recall.
+
+```bash
+python3 dev/corpus.py --top 15        # first run fetches each repo at its pinned commit
+python3 dev/corpus.py --rule mark-safe   # every hit for one rule, to judge it by eye
+```
 
 ## Feedback
 
