@@ -71,6 +71,21 @@ Exit codes are built for CI:
 `2` outranks `1` on purpose. An incomplete scan must never report "found things" as if
 the scan were whole.
 
+### Proxies: Burp, client networks, corporate CI
+
+Network traffic (today, only OSV.dev lookups for `deps`) goes direct unless you name a
+proxy. An ambient `HTTPS_PROXY` is deliberately ignored, so a scan never sends data
+somewhere you did not choose.
+
+```bash
+recon code . --proxy http://127.0.0.1:8080 --ca-bundle burp-ca.pem   # through Burp
+recon code . --proxy "$HTTPS_PROXY"                                  # corporate CI
+```
+
+`--ca-bundle` *adds* a CA to the system trust store, for an intercepting proxy.
+Certificate verification is never switched off. Proxy passwords are masked in every
+report and error.
+
 ### Tests, fixtures, docs and examples
 
 Code patterns and generic secrets (`password = "..."`, JWTs, `user:pass@` URLs) found in
@@ -124,7 +139,7 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
   rules** across generic, JavaScript, IaC, scripting, and compiled-language packs.
 - **`deps`** — dependency manifests resolved against [OSV.dev](https://osv.dev)
   advisories, with an on-disk cache. `--offline` skips it *with a recorded reason*
-  rather than silently passing.
+  rather than silently passing. `--proxy` routes it through Burp or a corporate proxy.
 - **Reporting** — terminal, JSON, and SARIF 2.1.0 (with `security-severity`,
   `partialFingerprints`, and `executionSuccessful`, which is what GitHub actually reads).
 - **Baselines and inline suppression.**

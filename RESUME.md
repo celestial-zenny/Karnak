@@ -11,6 +11,43 @@ codereconwork.core...`.**
 
 Plan file: `~/.claude/plans/lovely-cooking-unicorn.md`
 
+## Session 5 (2026-11-13) — direction chosen, noise brought down, proxy support
+
+**Direction (the owner's call): a tool for pentesters and security consultants first;
+a paid scan service for AI-built apps later.** Order of work agreed: Phase 1 trust
+(noise, proxy), Phase 2 checks + a client-ready report, Phase 3 free release (GitHub
+Action, PyPI), Phase 4 paid product.
+
+Done this session, all with smoke cases that fail without the change:
+- **`dev/corpus.py` + `dev/corpus.json` + `dev/corpus_baseline.json`** — scans 17
+  pinned public repos (10 real projects, 7 training apps) and diffs per-rule counts.
+  Rise on a real project = exit 1. This replaces the planned `fixtures/clean_app/`
+  as the noise measure. Run it before and after any heuristic change.
+- **Test-code hiding** (`cli._hide_test_code`, `--include-tests`, `dev/smoke_noise.py`):
+  pattern and generic-secret findings in test/fixture/doc/example paths, and generic
+  secrets in Markdown/reST, are hidden and counted in a note. Vendor-format keys and
+  private keys are never hidden.
+- **Rule fixes**: prose files skipped by language-less rules; `::1` no longer
+  "all interfaces"; Ruby backtick regex no longer spans lines; security-todo markers
+  BUG/WARNING/NOTE case-sensitive; timing check judges the name's leaf and treats
+  CamelCase members as sentinels; `.extract()` only on archives; generic
+  debug-enabled skips Python/HTML/text (new `Rule.not_languages`) and the AST now
+  reports `DEBUG = True` / `app.debug = True`.
+- **Recall fixes**: generic password/api-key rules missed any prefixed name
+  (`DB_PASSWORD`, `STRIPE_API_KEY`); `CLIENT_SECRET` added; `.env*` files now classify
+  as dotenv.
+- **`--proxy URL` and `--ca-bundle PATH`** (`Config.proxy`, `Config.ca_bundle`):
+  explicit only, ambient proxies still ignored, CA is added not substituted, passwords
+  masked via `redact.url_without_password`. Verified through a real proxy.
+
+Corpus: real projects 468 -> 120 findings; training apps lost only test/doc hits
+and gained 4 genuine hardcoded credentials. Smokes: 7 suites, pass on 3.9 and 3.13.
+
+**Next (Phase 2):** a client-ready HTML/Markdown report for pentesters; then
+`artifacts`, `githist`, `cicd`. Remaining known noise on real projects is mostly
+`mark_safe` and SQL string-building inside Django's own internals — review-worthy
+sinks for an auditor, so left alone.
+
 ## Session 4 (2026-08-24) — the slice closed, and a stale note corrected
 
 Session 3's RESUME.md was two sessions behind the disk. On resume, `patterns.py` (72 KB,

@@ -27,8 +27,10 @@ from __future__ import annotations
 
 import argparse
 import os
+import ssl
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -37,6 +39,7 @@ from .core.context import AuditLog, Config, LiveContext, ScanContext, ScopeGuard
 from .core.engine import ModuleResult, REGISTRY, run_code_modules, run_live_modules, select_modules
 from .core.finding import Confidence, Finding, Severity, dedupe
 from .core.heuristics import is_test_context
+from .core.redact import url_without_password
 from .core.rules import RuleError, load_all_builtin, load_pack
 from .core.walker import DEFAULT_MAX_BYTES, collect, language_for
 from .report import ReportPayload, json_out, sarif, terminal
@@ -205,6 +208,19 @@ def _add_scan_flags(parser: argparse.ArgumentParser) -> None:
         help="validate found credentials against their provider. This TRANSMITS the "
              "credential to a third party; off by default for that reason.",
     )
+    group.add_argument(
+        "--proxy",
+        metavar="URL",
+        help="send network traffic through this HTTP proxy, e.g. Burp at "
+             "http://127.0.0.1:8080, or \"$HTTPS_PROXY\" in CI. The environment's proxy "
+             "settings are never used unless passed here.",
+    )
+    group.add_argument(
+        "--ca-bundle",
+        metavar="PATH",
+        help="extra CA certificates (PEM) to trust, e.g. an intercepting proxy's. Added "
+             "to the system store; certificate verification stays on.",
+    )
 
     group = parser.add_argument_group("suppression")
     group.add_argument("--baseline", metavar="PATH", help="suppress findings recorded in PATH")
@@ -301,6 +317,36 @@ def build_parser() -> argparse.ArgumentParser:
 # --------------------------------------------------------------------------------------
 
 
+def _check_proxy(url: Optional[str]) -> Optional[str]:
+    """Refuse a proxy URL urllib would misread, before any module runs."""
+    if not url:
+        return None
+    parts = urllib.parse.urlsplit(url)
+    try:
+        port = parts.port
+    except ValueError:
+        port = None
+    if parts.scheme not in ("http", "https") or not parts.hostname or port is None:
+        raise CliError(
+            f"--proxy needs a URL like http://127.0.0.1:8080, got "
+            f"{url_without_password(url)!r}"
+        )
+    return url
+
+
+def _check_ca_bundle(path: Optional[str]) -> Optional[Path]:
+    if not path:
+        return None
+    bundle = Path(path).expanduser()
+    if not bundle.is_file():
+        raise CliError(f"--ca-bundle {path}: no such file")
+    try:
+        ssl.create_default_context().load_verify_locations(cafile=str(bundle))
+    except (ssl.SSLError, OSError) as exc:
+        raise CliError(f"--ca-bundle {path}: not a usable PEM certificate file ({exc})") from exc
+    return bundle
+
+
 def config_from_args(args: argparse.Namespace, root: Path) -> Config:
     """Translate parsed flags into a `Config`.
 
@@ -342,6 +388,8 @@ def config_from_args(args: argparse.Namespace, root: Path) -> Config:
         subdomain_discovery=not getattr(args, "no_subdomain_discovery", False),
         baseline=Path(args.baseline) if getattr(args, "baseline", None) else None,
         include_tests=getattr(args, "include_tests", False),
+        proxy=_check_proxy(getattr(args, "proxy", None)),
+        ca_bundle=_check_ca_bundle(getattr(args, "ca_bundle", None)),
         fail_on=fail_on,
         no_color=getattr(args, "no_color", False),
         verbose=getattr(args, "verbose", False),

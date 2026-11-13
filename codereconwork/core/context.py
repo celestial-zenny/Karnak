@@ -54,6 +54,13 @@ class Config:
     # it to a third party, which is not a safe default for a tool that finds secrets.
     verify_secrets: bool = False
 
+    # Explicit only: an ambient HTTPS_PROXY is never picked up on its own, so a scan's
+    # traffic goes nowhere the user did not name. See core/http.py.
+    proxy: Optional[str] = None
+    # Extra CA certificates to trust on top of the system store, for an intercepting
+    # proxy. Verification itself is never switched off.
+    ca_bundle: Optional[Path] = None
+
     # --- live recon ------------------------------------------------------------------
     authorized: bool = False
     scope: List[str] = field(default_factory=list)

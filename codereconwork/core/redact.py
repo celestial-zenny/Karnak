@@ -34,6 +34,15 @@ def mask(secret: str) -> str:
     return f"{secret[:_KEEP_HEAD]}...{secret[-_KEEP_TAIL:]} ({n} chars)"
 
 
+def url_without_password(url: str) -> str:
+    """`http://user:pw@proxy:8080` -> `http://user:***@proxy:8080`, for notes and reports."""
+    scheme, sep, rest = url.partition("://")
+    userinfo, at, host = rest.rpartition("@")
+    if not sep or not at or ":" not in userinfo:
+        return url
+    return f"{scheme}://{userinfo.split(':', 1)[0]}:***@{host}"
+
+
 def fingerprint_secret(secret: str) -> str:
     """Stable identity for a credential without retaining it.
 

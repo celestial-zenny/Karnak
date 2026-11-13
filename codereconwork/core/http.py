@@ -18,6 +18,10 @@ The design is shaped by what a *security* tool must not do:
   includes `FileHandler`, `FTPHandler` and `DataHandler`. A scanner has no business
   opening `file:///etc/shadow` no matter what a URL or a redirect says, so those handlers
   are simply never installed and the capability does not exist.
+* **A proxy is used only when named** with `--proxy` (`Config.proxy`); an ambient
+  `HTTPS_PROXY` is ignored. HTTPS still goes end to end through a CONNECT tunnel, and an
+  intercepting proxy's CA is *added* with `--ca-bundle`, never trusted by turning
+  verification off.
 * **A redirect may not downgrade https to http, or change scheme, or convert a POST.**
   `urllib` will happily follow all three. See `_GuardedRedirectHandler`.
 * **The response size cap is enforced while reading**, so a hostile or misconfigured
@@ -491,25 +495,33 @@ class HttpClient:
             "rate_limit_waits": 0,
         }
 
-        # A default-verifying context, and no parameter that could weaken it.
+        # A default-verifying context, and no parameter that could weaken it. A CA bundle
+        # only adds trust anchors; the system store and hostname checks stay in force.
         self._ssl_context = ssl.create_default_context()
-        self._opener = self._build_opener(self._ssl_context)
+        if config.ca_bundle is not None:
+            self._ssl_context.load_verify_locations(cafile=str(config.ca_bundle))
+        self.proxy = config.proxy
+        self._opener = self._build_opener(self._ssl_context, self.proxy)
 
     # --- setup ----------------------------------------------------------------------
 
     @staticmethod
-    def _build_opener(context: ssl.SSLContext) -> urllib.request.OpenerDirector:
+    def _build_opener(
+        context: ssl.SSLContext, proxy: Optional[str] = None
+    ) -> urllib.request.OpenerDirector:
         """Assemble the opener by hand so unwanted capabilities are simply absent.
 
         `build_opener()` would add `FileHandler`, `FTPHandler` and `DataHandler`. Not
         installing them means no URL and no redirect can make this client read a local
         file, whatever else goes wrong upstream. `ProxyHandler({})` is explicit rather
         than omitted so an ambient `http_proxy` in the environment cannot silently
-        redirect a scan's traffic to a host nobody chose.
+        redirect a scan's traffic to a host nobody chose; a proxy the user named with
+        `--proxy` is the one exception.
         """
+        proxies = {"http": proxy, "https": proxy} if proxy else {}
         opener = urllib.request.OpenerDirector()
         for handler in (
-            urllib.request.ProxyHandler({}),
+            urllib.request.ProxyHandler(proxies),
             urllib.request.UnknownHandler(),
             urllib.request.HTTPHandler(),
             urllib.request.HTTPSHandler(context=context),
