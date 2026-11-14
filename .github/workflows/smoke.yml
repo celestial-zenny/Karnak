@@ -47,3 +47,5 @@ jobs:
           # Scanning itself finds planted fixture credentials, so exit 1 is correct here.
           recon code . --no-color --quiet --json report.json || test $? -eq 1
           python -c "import json; d=json.load(open('report.json')); assert d['findings'], 'no findings'; print(len(d['findings']), 'findings')"
+          recon code . --no-color --quiet --no-fail --html report.html
+          grep -q "default-src 'none'" report.html

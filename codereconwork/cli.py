@@ -43,6 +43,7 @@ from .core.redact import url_without_password
 from .core.rules import RuleError, load_all_builtin, load_pack
 from .core.walker import DEFAULT_MAX_BYTES, collect, language_for
 from .report import ReportPayload, json_out, sarif, terminal
+from .report import html as html_report
 
 # Importing the modules package is what populates the registry, via @register side
 # effects. Without this the CLI would run a scan with zero modules and cheerfully
@@ -126,6 +127,11 @@ def _add_output_flags(parser: argparse.ArgumentParser) -> None:
     group = parser.add_argument_group("output")
     group.add_argument("--json", metavar="PATH", help="write a JSON report to PATH ('-' for stdout)")
     group.add_argument("--sarif", metavar="PATH", help="write a SARIF 2.1.0 report to PATH")
+    group.add_argument(
+        "--html",
+        metavar="PATH",
+        help="write a self-contained HTML report to PATH, for a client or a non-technical reader",
+    )
     group.add_argument("--quiet", action="store_true", help="suppress the terminal report")
     group.add_argument("--no-color", action="store_true", help="never emit ANSI colour")
     group.add_argument("-v", "--verbose", action="store_true", help="show every finding and detail")
@@ -272,6 +278,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    ui = subs.add_parser("ui", help="open the scanner in your web browser (no terminal needed after this)")
+    ui.add_argument("folder", nargs="?", help="folder the picker starts in (default: current folder)")
+    ui.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")
+    ui.add_argument("--no-browser", action="store_true", help="print the link instead of opening it")
 
     code = subs.add_parser("code", help="scan a codebase on disk")
     code.add_argument("path", nargs="?", default=".", help="directory or file (default: .)")
@@ -450,6 +461,7 @@ def run_code_scan(
     root: Path,
     *,
     stderr: Any,
+    progress: Optional[Callable[[str], None]] = None,
 ) -> Tuple[List[ModuleResult], ScanContext, Dict[str, int]]:
     files, walk_stats = _walk(config, root)
     ctx = ScanContext(config=config, root=root, files=files, walk_stats=walk_stats)
@@ -469,7 +481,7 @@ def run_code_scan(
             f"--module selected nothing runnable in the code phase. "
             f"Available: {', '.join(sorted(REGISTRY))}"
         )
-    results = run_code_modules(ctx, selected, progress=_progress(config, stderr))
+    results = run_code_modules(ctx, selected, progress=progress or _progress(config, stderr))
     return results, ctx, walk_stats
 
 
@@ -680,6 +692,9 @@ def emit(
     sarif_path = getattr(args, "sarif", None)
     if sarif_path:
         _write(sarif_path, sarif.render(payload), label="SARIF", stdout=stdout, stderr=stderr)
+    html_path = getattr(args, "html", None)
+    if html_path:
+        _write(html_path, html_report.render(payload), label="HTML", stdout=stdout, stderr=stderr)
 
     if getattr(args, "quiet", False):
         return
@@ -708,22 +723,25 @@ def _exit_code(payload: ReportPayload, config: Config) -> int:
 # --------------------------------------------------------------------------------------
 
 
-def cmd_code(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
-    root = _resolve_root(args.path)
-    config = config_from_args(args, root)
+def code_payload(
+    config: Config,
+    root: Path,
+    *,
+    inline: bool = True,
+    stderr: Any = None,
+    progress: Optional[Callable[[str], None]] = None,
+) -> ReportPayload:
+    """Scan `root` and assemble the report: everything `recon code` does but render.
+
+    Shared by the CLI and the local web UI, so a scan started from either is the same
+    scan, with the same suppression and test-code hiding.
+    """
     started = time.time()
-
-    results, ctx, walk_stats = run_code_scan(config, root, stderr=stderr)
+    results, ctx, walk_stats = run_code_scan(config, root, stderr=stderr, progress=progress)
     findings = dedupe([f for result in results for f in result.findings])
-    kept, suppressed = _apply_suppressions(
-        findings,
-        config,
-        root,
-        ctx.notes,
-        inline=not getattr(args, "no_inline_suppression", False),
-    )
+    kept, suppressed = _apply_suppressions(findings, config, root, ctx.notes, inline=inline)
 
-    payload = ReportPayload.from_scan(
+    return ReportPayload.from_scan(
         module_results=results,
         config=config,
         command="code",
@@ -738,6 +756,17 @@ def cmd_code(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
         suppressed_count=suppressed,
         baseline_path=config.baseline,
         terminal_limit_per_rule=0 if config.verbose else 10,
+    )
+
+
+def cmd_code(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
+    root = _resolve_root(args.path)
+    config = config_from_args(args, root)
+    payload = code_payload(
+        config,
+        root,
+        inline=not getattr(args, "no_inline_suppression", False),
+        stderr=stderr,
     )
     emit(payload, args, stdout=stdout, stderr=stderr)
     return _exit_code(payload, config)
@@ -939,8 +968,21 @@ def cmd_baseline(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
 # Entry point
 # --------------------------------------------------------------------------------------
 
+def cmd_ui(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
+    from .ui import serve
+
+    start = _resolve_root(args.folder) if args.folder else Path.cwd()
+    if not start.is_dir():
+        start = start.parent
+    try:
+        return serve(start, port=args.port, open_browser=not args.no_browser, stream=stdout)
+    except OSError as exc:
+        raise CliError(f"cannot start the web UI on port {args.port}: {exc}") from exc
+
+
 _COMMANDS: Dict[str, Callable[[argparse.Namespace, Any, Any], int]] = {
     "code": cmd_code,
+    "ui": cmd_ui,
     "live": cmd_live,
     "full": cmd_full,
     "rules": cmd_rules,

@@ -1,6 +1,6 @@
-"""Report renderers: terminal, JSON, and SARIF 2.1.0.
+"""Report renderers: terminal, JSON, SARIF 2.1.0, and HTML.
 
-All three take the same `ReportPayload`, which the CLI assembles once. Nothing in here
+All four take the same `ReportPayload`, which the CLI assembles once. Nothing in here
 computes a fact about the scan that another renderer computes differently - counts,
 "did anything error", "what is the worst thing here" are all payload methods, so the
 three formats cannot disagree about the same scan.
@@ -19,7 +19,7 @@ functions, because three functions with the same name and different return types
 
 from __future__ import annotations
 
-from . import json_out, sarif, terminal
+from . import html, json_out, sarif, terminal
 from .payload import (
     CONFIDENCE_ORDER,
     SEVERITY_ORDER,
@@ -37,6 +37,7 @@ __all__ = [
     "TOOL_NAME",
     "detection_of",
     "finding_dict",
+    "html",
     "json_out",
     "safe_extra",
     "sarif",

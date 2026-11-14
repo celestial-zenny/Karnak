@@ -2,7 +2,8 @@
 
 Security reconnaissance for codebases. Finds hardcoded credentials, dangerous code
 patterns, and known-vulnerable dependencies, then reports them to your terminal, to
-JSON, or to SARIF for GitHub code scanning.
+JSON, to SARIF for GitHub code scanning, or to a plain-English HTML report you can hand
+to a client. Prefer not to use a terminal? `recon ui` runs it as a page in your browser.
 
 Runs on the Python standard library alone. No install of anything else required.
 
@@ -50,12 +51,27 @@ pip install '.[pretty]'   # rich tables instead of the plain ANSI renderer
 pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs are JSON)
 ```
 
+## No terminal? Use the app
+
+```bash
+recon ui
+```
+
+This opens Code Recon in your web browser. Pick a project folder, press **Scan**, and
+read the results as plain-English cards, each with how to fix it. **Download report**
+saves the same page as a single HTML file you can email or print to PDF.
+
+Everything runs on your computer: the app only accepts connections from this machine,
+and your code is never uploaded. The one thing sent anywhere is the optional dependency
+check, which sends package names and versions (not code) to OSV.dev; untick it to skip.
+
 ## Usage
 
 ```bash
 recon code .                        # scan the current directory
 recon code . --json report.json     # machine-readable report
 recon code . --sarif recon.sarif    # upload to GitHub code scanning
+recon code . --html report.html     # a self-contained report for a client or a manager
 recon code . -v                     # show every finding, not just a summary
 recon rules --search sql            # what does it actually look for?
 ```
@@ -140,8 +156,13 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
 - **`deps`** — dependency manifests resolved against [OSV.dev](https://osv.dev)
   advisories, with an on-disk cache. `--offline` skips it *with a recorded reason*
   rather than silently passing. `--proxy` routes it through Burp or a corporate proxy.
-- **Reporting** — terminal, JSON, and SARIF 2.1.0 (with `security-severity`,
-  `partialFingerprints`, and `executionSuccessful`, which is what GitHub actually reads).
+- **Reporting** — terminal, JSON, SARIF 2.1.0 (with `security-severity`,
+  `partialFingerprints`, and `executionSuccessful`, which is what GitHub actually reads),
+  and HTML: one self-contained file with a plain-English verdict, repeated findings
+  grouped into one issue, and the fix beside each. It makes no network requests and
+  forbids scripts, so it is safe to open on an air-gapped machine or send to a client.
+- **`recon ui`** — the same scan and report in a local browser page, for people who do
+  not use a terminal. Loopback only, token-protected, nothing uploaded.
 - **Baselines and inline suppression.**
 
 **Not built yet:**

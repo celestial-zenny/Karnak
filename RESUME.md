@@ -43,8 +43,24 @@ Done this session, all with smoke cases that fail without the change:
 Corpus: real projects 468 -> 120 findings; training apps lost only test/doc hits
 and gained 4 genuine hardcoded credentials. Smokes: 7 suites, pass on 3.9 and 3.13.
 
-**Next (Phase 2):** a client-ready HTML/Markdown report for pentesters; then
-`artifacts`, `githist`, `cicd`. Remaining known noise on real projects is mostly
+**Phase 2, part 1 (2026-11-14): HTML report and `recon ui` — DONE.**
+- `report/html.py` + `--html PATH`: self-contained, plain-English verdict, findings
+  grouped by rule within severity, fix beside each, coverage section. CSP meta forbids
+  scripts; zero network requests (checked in a real browser); every field escaped
+  (`dev/smoke_report.py` `check_html` plants XSS in every field).
+- `ui.py` + `recon ui` (+ `python -m codereconwork`): stdlib server on 127.0.0.1 only,
+  token in URL, Host check (DNS rebinding), JSON + local Origin for writes, nonce CSP,
+  no-store/no-referrer, page DOM built with textContent only. Same scan
+  (`cli.code_payload`, extracted from `cmd_code`) and same HTML report. One job at a
+  time. `dev/smoke_ui.py`; each security rule mutation-tested.
+- **Fixed a real leak**: private-key findings masked only the BEGIN header, so a key
+  stored on one line (`"-----BEGIN...\nMIIC..."`, common in HCL/JSON/JS) printed its
+  body in every renderer. Snippets now stop after the header
+  (`redact.snippet_through_marker`), and keys are fingerprinted by body, so two keys
+  in one file are no longer merged into one finding.
+
+**Next (Phase 2, part 2):** `artifacts`, `githist`, `cicd`. Then a double-click
+package (PyInstaller via GitHub Actions) so non-technical users need no Python. Remaining known noise on real projects is mostly
 `mark_safe` and SQL string-building inside Django's own internals — review-worthy
 sinks for an auditor, so left alone.
 
