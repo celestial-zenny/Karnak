@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Security reconnaissance for codebases: secrets, dangerous patterns, supply chain, attack surface, and gated live probing"
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 keywords = ["security", "sast", "secrets", "recon", "karnak", "sarif", "supply-chain"]
 classifiers = [
     "Development Status :: 3 - Alpha",
