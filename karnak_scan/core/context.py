@@ -62,7 +62,7 @@ class Config:
     max_concurrency: int = 16
     rate_limit: float = 0.0  # seconds between requests to one host; 0 = no delay
     audit_log: Optional[Path] = None
-    user_agent: str = "code-recon/0.1 (+security-assessment)"
+    user_agent: str = "karnak/0.1 (+security-assessment)"
     live_http_paths: bool = True  # probe for exposed well-known paths
     subdomain_discovery: bool = True
 
@@ -146,7 +146,7 @@ class ScopeGuard:
                 if self.allow_loopback and (addr.is_loopback):
                     break
                 return (
-                    f"{addr} is in a reserved/link-local range ({net}) that Code Recon "
+                    f"{addr} is in a reserved/link-local range ({net}) that Karnak "
                     f"refuses to probe"
                 )
         for net in self.networks:

@@ -39,14 +39,14 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.core.cache import (  # noqa: E402
+from karnak_scan.core.cache import (  # noqa: E402
     SCHEMA_VERSION,
     CacheEntry,
     TtlCache,
     default_cache_path,
 )
-from codereconwork.core.context import Config  # noqa: E402
-from codereconwork.core.http import (  # noqa: E402
+from karnak_scan.core.context import Config  # noqa: E402
+from karnak_scan.core.http import (  # noqa: E402
     DEFAULT_MAX_RESPONSE_BYTES,
     Headers,
     HttpClient,
@@ -755,7 +755,7 @@ def check_cache(tmp: Path) -> None:
     check_cache_concurrency(tmp)
 
     # The documented default path, without creating anything in the user's home.
-    expected = Path.home() / ".cache" / "codereconwork" / "osv.sqlite"
+    expected = Path.home() / ".cache" / "karnak_scan" / "osv.sqlite"
     check(default_cache_path() == expected, f"default path is {default_cache_path()}, expected {expected}")
     check(SCHEMA_VERSION >= 1, "SCHEMA_VERSION should be a positive integer")
 

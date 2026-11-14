@@ -24,11 +24,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.core.context import Config, ScanContext  # noqa: E402
-from codereconwork.core.engine import run_code_modules, select_modules  # noqa: E402
-from codereconwork.core.rules import load_all_builtin  # noqa: E402
-from codereconwork.core.walker import collect  # noqa: E402
-import codereconwork.modules  # noqa: E402,F401  - populates the module registry
+from karnak_scan.core.context import Config, ScanContext  # noqa: E402
+from karnak_scan.core.engine import run_code_modules, select_modules  # noqa: E402
+from karnak_scan.core.rules import load_all_builtin  # noqa: E402
+from karnak_scan.core.walker import collect  # noqa: E402
+import karnak_scan.modules  # noqa: E402,F401  - populates the module registry
 
 # Credentials below are the vendors' own published example values, chosen deliberately so
 # this file contains nothing live. The Slack one is assembled from two fragments: the

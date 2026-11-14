@@ -1,6 +1,6 @@
 """Secret masking.
 
-Rule for the whole codebase: a credential that Code Recon found must never appear in
+Rule for the whole codebase: a credential that Karnak found must never appear in
 full in terminal output, a JSON report, a SARIF file, or a log. Reports get shared in
 Slack and attached to tickets; a scanner that echoes the key it found has just widened
 the exposure it was hired to detect.

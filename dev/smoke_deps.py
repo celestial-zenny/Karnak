@@ -29,12 +29,12 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.core.context import Config, ScanContext  # noqa: E402
-from codereconwork.core.engine import run_code_modules  # noqa: E402
-from codereconwork.core.finding import Confidence, Severity  # noqa: E402
-from codereconwork.core.http import HttpClient  # noqa: E402
-from codereconwork.modules import deps  # noqa: E402
-from codereconwork.modules.deps import (  # noqa: E402
+from karnak_scan.core.context import Config, ScanContext  # noqa: E402
+from karnak_scan.core.engine import run_code_modules  # noqa: E402
+from karnak_scan.core.finding import Confidence, Severity  # noqa: E402
+from karnak_scan.core.http import HttpClient  # noqa: E402
+from karnak_scan.modules import deps  # noqa: E402
+from karnak_scan.modules.deps import (  # noqa: E402
     ECO_CRATES,
     ECO_GO,
     ECO_MAVEN,
@@ -1047,7 +1047,7 @@ def check_discovery(root: Path) -> None:
 
 
 def check_osv_client(server: Server, tmp: Path) -> None:
-    from codereconwork.core.cache import TtlCache
+    from karnak_scan.core.cache import TtlCache
 
     reset_state()
     client_http = HttpClient(Config(), timeout=10.0)
@@ -1445,7 +1445,7 @@ def check_module(server: Server, root: Path, tmp: Path) -> None:
             )
 
         # And the module must be reachable through the registry the CLI uses.
-        from codereconwork.core.engine import select_modules
+        from karnak_scan.core.engine import select_modules
 
         names = [m.name for m in select_modules("code", ["deps"])]
         check(names == ["deps"], f"--module deps resolved to {names}")
@@ -1464,9 +1464,9 @@ def check_renderers(findings: List[Any], ctx: ScanContext, root: Path) -> None:
     """
     import io
 
-    from codereconwork.core.engine import ModuleResult
-    from codereconwork.report import ReportPayload, json_out, sarif, terminal
-    from codereconwork.report.payload import safe_extra
+    from karnak_scan.core.engine import ModuleResult
+    from karnak_scan.report import ReportPayload, json_out, sarif, terminal
+    from karnak_scan.report.payload import safe_extra
 
     # The extra-key allowlist in payload.py fails closed, so a key this module invents is
     # dropped from every report unless it is declared there. Nothing warns you: the

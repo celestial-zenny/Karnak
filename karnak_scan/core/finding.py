@@ -1,6 +1,6 @@
 """Core finding model.
 
-Every check in Code Recon, whether it reads a file or talks to a host, produces
+Every check in Karnak, whether it reads a file or talks to a host, produces
 `Finding` objects. Two things here are load-bearing for the rest of the tool:
 
 * Severity and confidence are *separate* axes. A 64-character high-entropy blob is

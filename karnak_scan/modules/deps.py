@@ -825,7 +825,7 @@ def parse_cargo_lock(text: str, relpath: str) -> ParseResult:
             continue
         if not block.get("source"):
             # No source means a workspace member - the project's own code, which the
-            # rest of Code Recon is already scanning directly.
+            # rest of Karnak is already scanning directly.
             continue
         result.packages.append(
             Package(
@@ -868,7 +868,7 @@ def parse_pom_xml(text: str, relpath: str) -> ParseResult:
     result = ParseResult()
     if _DOCTYPE.search(text[:8192].encode("utf-8", "replace")):
         result.notes.append(
-            f"{relpath} declares a DOCTYPE or entity; Code Recon does not parse XML with "
+            f"{relpath} declares a DOCTYPE or entity; Karnak does not parse XML with "
             f"internal entities (billion-laughs risk), so its dependencies were not checked"
         )
         return result
@@ -1064,7 +1064,7 @@ def discover_manifests(ctx: ScanContext) -> Tuple[List[Manifest], List[str], Dic
     for label, count in sorted(unsupported.items()):
         skipped[f"{label} lockfile format is not supported"] = count
         notes.append(
-            f"deps: found {count} {label} lockfile(s), which Code Recon cannot parse; "
+            f"deps: found {count} {label} lockfile(s), which Karnak cannot parse; "
             f"those dependencies were NOT checked"
         )
 

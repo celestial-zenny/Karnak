@@ -2,10 +2,10 @@
 
 Two ways to say "yes, we know about that one":
 
-* a **baseline** file, which is an ordinary Code Recon JSON report recording what was
+* a **baseline** file, which is an ordinary Karnak JSON report recording what was
   already there when the tool was adopted, so CI can fail on new findings without
   demanding the backlog be cleared first;
-* an inline `# coderecon:ignore` comment, for the single line where a human has looked
+* an inline `# karnak:ignore` comment, for the single line where a human has looked
   at the finding and decided it is fine.
 
 Three decisions here are load-bearing.
@@ -38,20 +38,22 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from .finding import Finding
 from .rules import selector_matches
 
-# The token predates the package rename from `coderecon` to `codereconwork` and is
-# deliberately NOT updated: it is already baked into the remediation text of shipped
-# rules in `rules/secrets.json`, and it is a string users have typed into their source
-# files. Renaming it would silently stop honouring every existing suppression comment,
-# which is a security regression, not a tidy-up.
-INLINE_TOKEN = "coderecon:ignore"
+# The project was renamed from Code Recon to Karnak. The old `coderecon:ignore` token is
+# still honoured as a legacy alias: silently ignoring it would stop every existing
+# suppression comment from working, which is a security regression, not a tidy-up.
+INLINE_TOKEN = "karnak:ignore"
+LEGACY_INLINE_TOKEN = "coderecon:ignore"
 
-# `coderecon:ignore` or `coderecon:ignore[rule.id, other.family]`. Matched anywhere in the
+# `karnak:ignore` or `karnak:ignore[rule.id, other.family]`. Matched anywhere in the
 # line rather than after a comment marker, so `#`, `//`, `--`, `/* */` and `<!-- -->` all
 # work without this module having to know one comment syntax per language.
-_INLINE_RE = re.compile(re.escape(INLINE_TOKEN) + r"\s*(?:\[([^\]]*)\])?", re.IGNORECASE)
+_INLINE_RE = re.compile(
+    r"(?:" + re.escape(INLINE_TOKEN) + "|" + re.escape(LEGACY_INLINE_TOKEN) + r")\s*(?:\[([^\]]*)\])?",
+    re.IGNORECASE,
+)
 
 SCHEMA_HINT = (
-    "a baseline is a Code Recon JSON report - generate one with `recon baseline .`"
+    "a baseline is a Karnak JSON report - generate one with `karnak baseline .`"
 )
 
 
@@ -177,7 +179,7 @@ def write_baseline(
     now = time.time()
     document = {
         "schema_version": SCHEMA_VERSION,
-        "tool": {"name": "code-recon", "version": tool_version},
+        "tool": {"name": "karnak", "version": tool_version},
         "scan": {
             "root": Path(root).name,
             "started": _iso(now),
@@ -188,7 +190,7 @@ def write_baseline(
         "findings": records,
         "baseline": {
             "note": (
-                "Findings recorded as already-known. Delete an entry to make Code Recon "
+                "Findings recorded as already-known. Delete an entry to make Karnak "
                 "report it again. Line numbers are absent on purpose: fingerprints "
                 "ignore them so this file survives refactoring."
             )
@@ -213,7 +215,7 @@ def parse_inline_directives(line: str) -> Optional[List[str]]:
     """Selectors from a suppression comment on `line`.
 
     Returns `None` when the line carries no directive, an empty list for a bare
-    `coderecon:ignore` (meaning every rule on this line), or the listed selectors.
+    `karnak:ignore` (meaning every rule on this line), or the listed selectors.
     Distinguishing "no directive" from "directive with no selectors" is why this returns
     `Optional[List[str]]` rather than just a list.
     """

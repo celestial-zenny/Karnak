@@ -49,7 +49,7 @@ EXIT_CLEAN = 0
 EXIT_FINDINGS = 1
 EXIT_ERROR = 2
 
-PROG = "recon"
+PROG = "karnak"
 
 
 # --------------------------------------------------------------------------------------
@@ -210,7 +210,7 @@ def _add_scan_flags(parser: argparse.ArgumentParser) -> None:
     group.add_argument(
         "--no-inline-suppression",
         action="store_true",
-        help="ignore '# coderecon:ignore' comments",
+        help="ignore '# karnak:ignore' comments",
     )
 
 
@@ -278,8 +278,8 @@ def build_parser() -> argparse.ArgumentParser:
     baseline = subs.add_parser("baseline", help="record current findings so CI reports only new ones")
     baseline.add_argument("path", nargs="?", default=".", help="directory or file (default: .)")
     baseline.add_argument(
-        "-o", "--out", default=".coderecon-baseline.json", metavar="PATH",
-        help="where to write the baseline (default: .coderecon-baseline.json)",
+        "-o", "--out", default=".karnak-baseline.json", metavar="PATH",
+        help="where to write the baseline (default: .karnak-baseline.json)",
     )
     _add_scan_flags(baseline)
     _add_rule_flags(baseline)
@@ -873,7 +873,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"\n{PROG}: interrupted; the scan was not completed", file=stderr)
         return EXIT_ERROR
     except BrokenPipeError:
-        # `recon code . | head` closes the pipe early. Exiting quietly is correct, but
+        # `karnak code . | head` closes the pipe early. Exiting quietly is correct, but
         # Python will otherwise print "Exception ignored" at shutdown when it flushes.
         try:
             devnull = os.open(os.devnull, os.O_WRONLY)

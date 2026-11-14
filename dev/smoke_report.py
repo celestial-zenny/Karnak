@@ -44,13 +44,13 @@ sys.path.insert(0, str(HERE))
 
 import smoke  # noqa: E402  - reuse its fixture, so credential literals live in one place
 
-from codereconwork.core.context import Config, ScanContext  # noqa: E402
-from codereconwork.core.engine import ModuleResult, run_code_modules, select_modules  # noqa: E402
-from codereconwork.core.finding import Confidence, Finding, Severity  # noqa: E402
-from codereconwork.core.rules import load_all_builtin  # noqa: E402
-from codereconwork.core.walker import collect  # noqa: E402
-import codereconwork.modules  # noqa: E402,F401  - populates the module registry
-from codereconwork.report import ReportPayload, json_out, sarif, terminal  # noqa: E402
+from karnak_scan.core.context import Config, ScanContext  # noqa: E402
+from karnak_scan.core.engine import ModuleResult, run_code_modules, select_modules  # noqa: E402
+from karnak_scan.core.finding import Confidence, Finding, Severity  # noqa: E402
+from karnak_scan.core.rules import load_all_builtin  # noqa: E402
+from karnak_scan.core.walker import collect  # noqa: E402
+import karnak_scan.modules  # noqa: E402,F401  - populates the module registry
+from karnak_scan.report import ReportPayload, json_out, sarif, terminal  # noqa: E402
 
 # Whether the optional `rich` extra is present. Both backends must work; only one of them
 # can be tested in any given environment, and CI deliberately runs a bare one.

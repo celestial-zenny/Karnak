@@ -1,5 +1,11 @@
 # Code Recon — resume notes
 
+> **Renamed 2026-11-14: Code Recon is now Karnak.** Package `codereconwork` -> `karnak_scan`,
+> CLI `recon` -> `karnak`, PyPI name `karnak-scan`, inline token `coderecon:ignore` ->
+> `karnak:ignore` (the old token is still honoured as a legacy alias). Everything below
+> this line is history and uses the old names.
+
+
 **Status: THE VERTICAL SLICE IS RUNNABLE. `recon code .` works end to end over both
 file-scan modules and all 157 rules + 26 AST checks, with terminal/JSON/SARIF output,
 baselines, and inline suppression. Exit codes wired (0/1/2). Live phase is gated and
