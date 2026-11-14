@@ -18,6 +18,8 @@ Exit: 0 if every assertion holds, 1 otherwise.
 
 from __future__ import annotations
 
+import random
+import string
 import sys
 import tempfile
 from pathlib import Path
@@ -37,7 +39,22 @@ import codereconwork.modules  # noqa: E402,F401  - populates the module registry
 # GitHub's push protection blocks the repository over a token that was never real.
 SLACK_TOKEN = "xoxb-123456789012-1234567890" + "123-AbCdEfGhIjKlMnOpQrStUvWx"
 
+# Private keys, built at runtime: the header is split so this source holds no PEM block
+# for push protection to object to, and the bodies are random, so nothing here is a key.
+# One is stored on a single line with \\n escapes, as HCL, JSON and JS strings hold them;
+# masking only the header there used to print the whole key body in the snippet.
+_PEM_HEADER = "-----BEGIN RSA " + "PRIVATE KEY-----"
+_rng = random.Random(7)
+KEY_BODIES = [
+    "".join(_rng.choice(string.ascii_letters + string.digits + "+/") for _ in range(64))
+    for _ in range(2)
+]
+
 FIXTURE = {
+    "infra/keys.tf": (
+        f'private_key = "{_PEM_HEADER}\\n{KEY_BODIES[0]}\\n{KEY_BODIES[0][::-1]}\\n-----END RSA KEY-----"\n'
+        f'other_key = "{_PEM_HEADER}\\n{KEY_BODIES[1]}\\n-----END RSA KEY-----"\n'
+    ),
     "config.py": f'''
 import os
 
@@ -133,6 +150,17 @@ def main() -> int:
         for name in (".env", ".env.local", ".env.production"):
             if language_for(name) != "dotenv":
                 failures.append(f"{name} classified as {language_for(name)!r}, not dotenv")
+
+        # 6. two different keys in one file are two findings, and no key body is shown
+        key_hits = [
+            f for r in results for f in r.findings if f.rule_id == "secret.private-key.pem"
+        ]
+        if len(key_hits) != 2:
+            failures.append(f"expected 2 private-key findings in infra/keys.tf, got {len(key_hits)}")
+        for f in key_hits:
+            blob = f"{f.snippet or ''} {f.message} {f.extra}"
+            if any(body[:16] in blob for body in KEY_BODIES):
+                failures.append(f"private key material leaked: {f.snippet!r}")
 
         # 4. nothing was printed in full. Checked against the fixture's own literals.
         live_values = [

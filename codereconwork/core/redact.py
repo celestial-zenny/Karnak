@@ -52,6 +52,27 @@ def fingerprint_secret(secret: str) -> str:
     return hashlib.sha256(secret.strip().encode("utf-8", "replace")).hexdigest()[:16]
 
 
+KEY_MATERIAL_REDACTED = "<key material redacted>"
+
+
+def snippet_through_marker(line: str, marker: str) -> str:
+    """The line up to and including a masked `marker`, with everything after it dropped.
+
+    For private keys the rules match the `-----BEGIN ... PRIVATE KEY-----` header, but
+    the credential is what follows it. When a key is stored on one line (a JSON, HCL or
+    JS string with `\\n` escapes) masking only the header would print the key body, so
+    the rest of the line is never shown.
+    """
+    first = line.splitlines()[0] if line else ""
+    cut = first.find(marker)
+    if cut < 0:
+        return KEY_MATERIAL_REDACTED
+    out = (first[:cut] + mask(marker)).strip()
+    if len(out) > MAX_SNIPPET:
+        out = out[:MAX_SNIPPET] + "…"
+    return f"{out} {KEY_MATERIAL_REDACTED}"
+
+
 def redact_in_line(line: str, secrets: Iterable[str]) -> str:
     """Replace each secret inside `line` with its masked form, and clamp the length."""
     out = line.rstrip("\n\r")

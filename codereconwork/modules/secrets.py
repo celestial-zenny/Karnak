@@ -30,7 +30,7 @@ from ..core.heuristics import (
     run_validator,
     shannon_entropy,
 )
-from ..core.redact import fingerprint_secret, mask, safe_snippet
+from ..core.redact import fingerprint_secret, mask, safe_snippet, snippet_through_marker
 from ..core.rules import Rule, filter_rules, load_builtin, load_pack
 from ..core.textutil import line_of, line_starts
 from ..core.walker import ScanFile
@@ -113,7 +113,15 @@ class SecretScanner:
                 # first newline and then to the display width.
                 raw_line = text[line_start : line_start + 1024]
 
-                seed = fingerprint_secret(secret)
+                key_header = secret.startswith("-----BEGIN") and secret.endswith("-----")
+                if key_header:
+                    # The header is identical for every key of a type; identify the key
+                    # by its body, up to the END line, so two keys stay two findings.
+                    body_end = text.find("-----END", match.end())
+                    stop = body_end if 0 <= body_end - match.end() <= 16384 else match.end() + 4096
+                    seed = fingerprint_secret(text[match.start() : stop])
+                else:
+                    seed = fingerprint_secret(secret)
                 dedupe_key = seed
 
                 confidence = rule.confidence
@@ -153,7 +161,11 @@ class SecretScanner:
                     path=path,
                     line=line_index + 1 + line_offset,
                     column=match.start() - line_start + 1,
-                    snippet=safe_snippet(raw_line, secret),
+                    snippet=(
+                        snippet_through_marker(raw_line, secret)
+                        if key_header
+                        else safe_snippet(raw_line, secret)
+                    ),
                     module=module,
                     remediation=rule.remediation,
                     references=list(rule.references),

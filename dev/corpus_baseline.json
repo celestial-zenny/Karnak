@@ -48,7 +48,7 @@
   "secret.generic.high-entropy": 2,
   "secret.generic.password": 6,
   "secret.jwt": 3,
-  "secret.private-key.pem": 1
+  "secret.private-key.pem": 2
  },
  "django": {
   "pattern.generic.debug-enabled": 1,
