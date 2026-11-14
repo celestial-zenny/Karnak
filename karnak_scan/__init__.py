@@ -1,4 +1,4 @@
-"""Code Recon - a security reconnaissance tool for codebases and the surface they expose.
+"""Karnak - a security reconnaissance tool for codebases and the surface they expose.
 
 Four scan surfaces, one CLI:
 

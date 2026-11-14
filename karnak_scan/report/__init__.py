@@ -9,7 +9,7 @@ The three renderers are imported as modules rather than re-exported as bare `ren
 functions, because three functions with the same name and different return types
 (`None`, `str`, `str`) would be a trap:
 
-    from codereconwork.report import ReportPayload, json_out, sarif, terminal
+    from karnak_scan.report import ReportPayload, json_out, sarif, terminal
 
     payload = ReportPayload(...)
     terminal.render(payload)              # writes to a stream

@@ -15,12 +15,12 @@ env/
 .coverage
 htmlcov/
 
-# Code Recon's own output. A baseline is a report, and a report can contain
+# Karnak's own output. A baseline is a report, and a report can contain
 # file paths and rule hits from whatever was scanned -- keep local runs local.
 *.sarif
-recon-report.json
-recon-baseline.json
-recon-audit.log
+karnak-report.json
+karnak-baseline.json
+karnak-audit.log
 
 # Editors / OS
 .vscode/

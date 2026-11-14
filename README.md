@@ -1,4 +1,6 @@
-# Code Recon
+# Karnak
+
+*Formerly Code Recon.*
 
 Security reconnaissance for codebases. Finds hardcoded credentials, dangerous code
 patterns, and known-vulnerable dependencies, then reports them to your terminal, to
@@ -11,7 +13,7 @@ Runs on the Python standard library alone. No install of anything else required.
 > modules behind it yet. See [What works today](#what-works-today) before you judge it.
 
 ```
-$ recon code .
+$ karnak code .
 
   high      high       pattern.python.os-system   patterns · via ast (parsed code)
     Command executed through a shell
@@ -32,15 +34,15 @@ $ recon code .
 Python 3.9 or newer.
 
 ```bash
-git clone https://github.com/celestial-zenny/codereconz.git
-cd codereconz
+git clone https://github.com/celestial-zenny/karnak.git
+cd karnak
 pip install .
 ```
 
 Or run it straight from a clone without installing:
 
 ```bash
-python3 -m codereconwork.cli code /path/to/project
+python3 -m karnak_scan.cli code /path/to/project
 ```
 
 Two optional extras, both with working fallbacks:
@@ -53,11 +55,11 @@ pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs 
 ## Usage
 
 ```bash
-recon code .                        # scan the current directory
-recon code . --json report.json     # machine-readable report
-recon code . --sarif recon.sarif    # upload to GitHub code scanning
-recon code . -v                     # show every finding, not just a summary
-recon rules --search sql            # what does it actually look for?
+karnak code .                        # scan the current directory
+karnak code . --json report.json     # machine-readable report
+karnak code . --sarif recon.sarif    # upload to GitHub code scanning
+karnak code . -v                     # show every finding, not just a summary
+karnak rules --search sql            # what does it actually look for?
 ```
 
 Exit codes are built for CI:
@@ -76,8 +78,8 @@ the scan were whole.
 Record what's there today, then fail the build only on what's new:
 
 ```bash
-recon baseline -o recon-baseline.json .
-recon code . --baseline recon-baseline.json
+karnak baseline -o karnak-baseline.json .
+karnak code . --baseline karnak-baseline.json
 ```
 
 Baselines omit code snippets by design, so a committed baseline can never carry a
@@ -86,7 +88,7 @@ credential.
 To silence one finding in place, on its line or the line above:
 
 ```python
-password = get_from_vault()  # coderecon:ignore[secret.generic.password]
+password = get_from_vault()  # karnak:ignore[secret.generic.password]
 ```
 
 Suppression fails closed. If a file can't be re-read, or a finding has no line, it is
@@ -95,8 +97,8 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
 ### CI example
 
 ```yaml
-- run: pip install git+https://github.com/celestial-zenny/codereconz.git
-- run: recon code . --sarif recon.sarif --baseline recon-baseline.json
+- run: pip install git+https://github.com/celestial-zenny/karnak.git
+- run: karnak code . --sarif recon.sarif --baseline karnak-baseline.json
 - uses: github/codeql-action/upload-sarif@v3
   if: always()
   with:
@@ -126,7 +128,7 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
 - `surface` (route extraction, unauthenticated state-changing endpoints)
 - `live/` (DNS, certificate transparency, TCP connect, TLS, HTTP headers). The CLI
   surface exists and the authorization gate is implemented and tested, but there are no
-  probe modules behind it. `recon live` will refuse to do anything useful.
+  probe modules behind it. `karnak live` will refuse to do anything useful.
 - Test fixtures. The false-positive suite is the next real milestone, and until it lands
   **expect some noise.** Current smoke coverage: 6 suites, all passing.
 
@@ -152,7 +154,7 @@ worth reporting.
 
 ## Live probing, and why it's gated
 
-`recon live` requires `--authorized` and a non-empty `--scope`, refuses out-of-scope
+`karnak live` requires `--authorized` and a non-empty `--scope`, refuses out-of-scope
 hosts, and refuses reserved and cloud-metadata IP ranges *before any socket opens* —
 including when a metadata IP is passed in `--scope` explicitly. Every host and port
 touched can be appended to an `--audit-log`.

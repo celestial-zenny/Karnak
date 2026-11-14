@@ -37,7 +37,7 @@ from .payload import ReportPayload, _jsonable, detection_of, safe_extra
 
 SARIF_VERSION = "2.1.0"
 SARIF_SCHEMA = "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json"
-FINGERPRINT_KEY = "codeReconFingerprint/v1"
+FINGERPRINT_KEY = "karnakFingerprint/v1"
 
 
 def render(payload: ReportPayload) -> str:

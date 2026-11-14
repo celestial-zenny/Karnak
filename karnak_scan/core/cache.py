@@ -45,14 +45,14 @@ DEFAULT_BUSY_TIMEOUT = 5.0  # seconds a writer will wait for another writer's co
 
 
 def default_cache_path() -> Path:
-    """`~/.cache/codereconwork/osv.sqlite`.
+    """`~/.cache/karnak_scan/osv.sqlite`.
 
     A function rather than a module constant because `Path.home()` raises when neither
     `HOME` nor the password database can answer, and this project is meant to survive
     being dropped onto an odd host. Failing at import time over a *cache* location would
     be absurd; failing when someone actually asks for the default is fine.
     """
-    return Path.home() / ".cache" / "codereconwork" / "osv.sqlite"
+    return Path.home() / ".cache" / "karnak_scan" / "osv.sqlite"
 
 
 # --------------------------------------------------------------------------------------
