@@ -429,59 +429,58 @@ def serve(host: str = "127.0.0.1", port: int = 8080, *, stream: Any = None) -> i
 # --------------------------------------------------------------------------------------
 
 _PAGE_CSS = brand.BASE_CSS + """
-.hero { padding: 64px 0 40px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: center; }
-.hero h1 { font-size: clamp(38px, 6vw, 62px); margin: 14px 0 16px; }
-.hero h1 em { font-style: normal; color: var(--gold); }
-.lede { font-size: 19px; color: var(--papyrus-dim); max-width: 34em; margin: 0 0 28px; }
+.hero { padding: 72px 0 56px; min-height: 68vh; display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+.hero h1 { font-size: clamp(40px, 6.4vw, 70px); margin: 14px 0 18px; }
+.hero h1 em { font-style: normal; color: var(--jade); text-shadow: 0 0 34px rgba(61,220,151,.35); }
+.lede { font-size: 19px; color: var(--bone-dim); max-width: 34em; margin: 0 0 28px; }
 .scanform { display: flex; gap: 10px; flex-wrap: wrap; }
 .scanform input { flex: 1 1 280px; }
-.form-note { font-size: 14px; color: var(--papyrus-faint); margin-top: 10px; }
-.eye-stage { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, var(--gold-glow), transparent 62%); }
-.eye-stage svg { width: 74%; height: auto; filter: drop-shadow(0 0 24px rgba(201,162,74,.25)); }
+.form-note { font-size: 14px; color: var(--bone-faint); margin-top: 10px; }
 .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.feature h3 { font-size: 20px; margin: 10px 0 6px; color: var(--papyrus); }
-.feature p { margin: 0; color: var(--papyrus-dim); font-size: 15px; }
+.feature h3 { font-size: 20px; margin: 10px 0 6px; color: var(--bone); }
+.feature p { margin: 0; color: var(--bone-dim); font-size: 15px; }
 .glyph { width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--gold-glow); color: var(--gold); border: 1px solid var(--line); }
+  background: var(--jade-glow); color: var(--jade); border: 1px solid var(--line); }
 .section { padding: 32px 0; }
 .section h2 { font-size: 32px; margin: 8px 0 22px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .dl { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
 ul.ticks { list-style: none; padding: 0; margin: 0; }
-ul.ticks li { padding: 8px 0 8px 28px; position: relative; color: var(--papyrus-dim); }
+ul.ticks li { padding: 8px 0 8px 28px; position: relative; color: var(--bone-dim); }
 ul.ticks li::before { content: ""; position: absolute; left: 4px; top: 16px; width: 10px; height: 10px;
-  border-radius: 2px; background: var(--gold); transform: rotate(45deg); }
+  border-radius: 2px; background: var(--jade); transform: rotate(45deg); }
 .status { display: flex; align-items: center; gap: 16px; }
-.spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--gold);
+.spinner { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--jade);
   animation: spin 1s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 iframe.report { width: 100%; min-height: 70vh; border: 1px solid var(--line); border-radius: var(--radius);
   background: #f6f7f9; margin-top: 18px; }
-.summary-line { font: 600 24px var(--serif); margin: 4px 0 6px; }
+.summary-line { font: 600 24px var(--display); margin: 4px 0 6px; }
 @media (max-width: 820px) {
   .hero { grid-template-columns: 1fr; padding-top: 32px; }
-  .eye-stage { max-width: 260px; margin: 0 auto; order: -1; }
+  .hero { min-height: auto; padding-top: 52vw; }
   .columns, .split { grid-template-columns: 1fr; }
   .nav-links a.hide-sm { display: none; }
 }
 """
 
 
-def _frame(title: str, body: str, nonce: str, script: str = "") -> str:
+def _frame(title: str, body: str, nonce: str, script: str = "", *, intensity: float = 1.0) -> str:
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Karnak finds leaked passwords, API keys, risky code and vulnerable dependencies in a codebase.">
+<meta name="description" content="Every system has a flaw. Karnak finds leaked keys, risky code, committed secrets and vulnerable packages in a codebase, first.">
 <title>{title}</title>
 <link rel="icon" href="{brand.favicon_data_uri()}">
 <style>{_PAGE_CSS}</style>
 </head>
 <body>
+<canvas id="bg3d" data-intensity="{intensity}" aria-hidden="true"></canvas>
+<div class="scrim{' full' if intensity < 1 else ''}" aria-hidden="true"></div>
 <div class="wrap">
 <nav class="nav">
   <a class="brand" href="/">{brand.logo_svg()}<span class="wordmark">KARNAK</span></a>
@@ -490,7 +489,7 @@ def _frame(title: str, body: str, nonce: str, script: str = "") -> str:
 {body}
 <footer class="site">Karnak {__version__} · open source under Apache 2.0 · <a href="{SOURCE_URL}">github.com/celestial-zenny/Karnak</a></footer>
 </div>
-{f'<script nonce="{nonce}">{script}</script>' if script else ''}
+<script nonce="{nonce}">{brand.BACKGROUND_JS}{script}</script>
 </body>
 </html>"""
 
@@ -530,25 +529,25 @@ def landing_page(nonce: str) -> str:
 <header class="hero">
   <div>
     <div class="eyebrow">Security reconnaissance for code</div>
-    <h1>Find what your code <em>leaks</em>.</h1>
-    <p class="lede">Karnak reads a codebase the way an attacker would, then tells you in plain words what it found
-    and how to fix it. Leaked keys, risky code, committed secrets, vulnerable packages.</p>
+    <h1>Every system has a <em>flaw</em>.<br>Karnak finds it first.</h1>
+    <p class="lede">Karnak reads a codebase the way an attacker would and finds the weak points: leaked keys,
+    risky code, committed secrets, vulnerable packages. Then it tells you, in plain words, how to fix each one.</p>
     <form class="scanform" id="scanform" autocomplete="off">
       <input type="text" id="repo" name="repo" placeholder="github.com/owner/repository" aria-label="GitHub repository" required>
-      <button class="btn gold" id="go" type="submit">Scan repository</button>
+      <button class="btn jade" id="go" type="submit">Find the flaws</button>
     </form>
     <div class="notice" id="err" role="alert" hidden></div>
     <p class="form-note">Public GitHub repositories only. For private code, use the desktop app: nothing leaves your computer.</p>
   </div>
-  <div class="eye-stage" aria-hidden="true">{brand.logo_svg()}</div>
+  <div aria-hidden="true"></div>
 </header>
-<div class="rule" aria-hidden="true"></div>
+<div class="fault">{brand.fault_rule_svg()}</div>
 <section class="section" id="checks">
   <div class="eyebrow">What it checks</div>
   <h2>Six ways code gives itself away</h2>
   <div class="columns">{features}</div>
 </section>
-<div class="rule" aria-hidden="true"></div>
+<div class="fault">{brand.fault_rule_svg()}</div>
 <section class="section split">
   <div class="card">
     <div class="eyebrow">Your code stays yours</div>
@@ -565,7 +564,7 @@ def landing_page(nonce: str) -> str:
     <h2 style="font-size:26px;margin:8px 0 14px">Scan private code on your own machine</h2>
     <p class="muted" style="margin:0">One download, nothing to install. Pick a folder, press Scan, get a report you can send to a client.</p>
     <div class="dl">
-      <a class="btn gold" href="{DOWNLOAD_BASE}/Karnak-windows.exe">Windows</a>
+      <a class="btn jade" href="{DOWNLOAD_BASE}/Karnak-windows.exe">Windows</a>
       <a class="btn" href="{DOWNLOAD_BASE}/Karnak-macos.zip">macOS</a>
       <a class="btn" href="{DOWNLOAD_BASE}/Karnak-linux.tar.gz">Linux</a>
     </div>
@@ -586,14 +585,14 @@ def landing_page(nonce: str) -> str:
       .then(function (res) {
         if (res.ok) { location.href = res.d.url; return; }
         err.textContent = res.d.error || "Something went wrong."; err.hidden = false;
-        go.disabled = false; go.textContent = "Scan repository";
+        go.disabled = false; go.textContent = "Find the flaws";
       })
       .catch(function () { err.textContent = "Could not reach Karnak. Check your connection."; err.hidden = false;
-        go.disabled = false; go.textContent = "Scan repository"; });
+        go.disabled = false; go.textContent = "Find the flaws"; });
   });
 })();
 """
-    return _frame("Karnak · find what your code leaks", body, nonce, script)
+    return _frame("Karnak · every system has a flaw", body, nonce, script)
 
 
 def scan_page(job_id: str, slug: str, nonce: str) -> str:
@@ -611,7 +610,7 @@ def scan_page(job_id: str, slug: str, nonce: str) -> str:
     <div class="summary-line" id="headline"></div>
     <div class="muted" id="subline"></div>
     <div class="dl">
-      <a class="btn gold" href="/s/{job_id}/report.html?download=1">Download report</a>
+      <a class="btn jade" href="/s/{job_id}/report.html?download=1">Download report</a>
       <a class="btn" href="/s/{job_id}/report.json?download=1">JSON</a>
       <a class="btn" href="/s/{job_id}/report.sarif?download=1">SARIF</a>
       <a class="btn" href="/">Scan another</a>
@@ -648,7 +647,7 @@ def scan_page(job_id: str, slug: str, nonce: str) -> str:
   poll();
 }})();
 """
-    return _frame(f"Karnak · {_html.escape(slug)}", body, nonce, script)
+    return _frame(f"Karnak · {_html.escape(slug)}", body, nonce, script, intensity=0.4)
 
 
 def not_found_page(nonce: str) -> str:
@@ -657,6 +656,6 @@ def not_found_page(nonce: str) -> str:
   <div class="eyebrow">Not found</div>
   <h2 style="font-size:32px;margin:10px 0">Nothing here, or it has expired</h2>
   <p class="muted">Reports are kept for an hour and then deleted.</p>
-  <p><a class="btn gold" href="/">Scan a repository</a></p>
+  <p><a class="btn jade" href="/">Scan a repository</a></p>
 </section>"""
-    return _frame("Karnak · not found", body, nonce)
+    return _frame("Karnak · not found", body, nonce, intensity=0.7)

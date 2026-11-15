@@ -177,7 +177,7 @@ def run_main(c: Client, fake: FakeGitHub, workdir: Path) -> None:
     page = body.decode()
     csp = headers.get("content-security-policy", "")
     nonce = re.search(r"'nonce-([^']+)'", csp)
-    check(status == 200 and "Find what your code" in page, "the landing page did not render")
+    check(status == 200 and "Every system has a" in page, "the landing page did not render")
     check(bool(nonce) and f'<script nonce="{nonce.group(1)}">' in page, "the page script lacks the CSP nonce")
     check("frame-ancestors 'none'" in csp and "default-src 'none'" in csp, f"weak landing CSP: {csp}")
     check(not re.search(r'(?:src|@import|url\()\s*=?\s*["\']?https?://', page), "the landing page loads something remotely")

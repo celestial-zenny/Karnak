@@ -113,7 +113,12 @@ sandbox). `dev/smoke_web.py`.
 flaw in everything), not the Egyptian temple. The current "Temple at night" brand
 (eye logo) is provisional. Do NOT copy Marvel's character likeness, costume, Inhumans
 name or art (IP risk for a commercial product); build an original identity on the
-concept: fault lines, the weak point, precision. Awaiting the owner's pick. Remaining known noise on real projects is mostly
+concept: fault lines, the weak point, precision. The owner chose a mix of the three
+proposals with a moving 3D background: now `brand.py` "Fault line" (obsidian/bone, jade
+crack glow, violet shard edges, split-diamond logo) and `BACKGROUND_JS`, a hand-rolled
+canvas crystal split by a plane with orbiting shards (61 fps, no library, reduced-motion
+still frame, pauses when hidden, a scrim keeps text contrast). Still to restyle in the
+brand: the local `karnak ui` page and the HTML report header. Remaining known noise on real projects is mostly
 `mark_safe` and SQL string-building inside Django's own internals — review-worthy
 sinks for an auditor, so left alone.
 
