@@ -17,8 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.core.finding import Confidence, Finding, Severity  # noqa: E402
-from codereconwork.core.suppress import (  # noqa: E402
+from karnak_scan.core.finding import Confidence, Finding, Severity  # noqa: E402
+from karnak_scan.core.suppress import (  # noqa: E402
     SuppressError,
     apply_suppressions,
     load_baseline,
@@ -56,10 +56,10 @@ def main() -> int:
         (root / "app.py").write_text(
             "\n".join(
                 [
-                    "a = eval(x)                       # coderecon:ignore",              # 1 bare
-                    "b = md5(y)                         # coderecon:ignore[artifact.x]",  # 2 wrong rule
-                    "c = md5(z)                         # coderecon:ignore[pattern.python]",  # 3 prefix
-                    "# coderecon:ignore[pattern.python.ecb-mode]",                        # 4 above ->
+                    "a = eval(x)                       # karnak:ignore",              # 1 bare
+                    "b = md5(y)                         # karnak:ignore[artifact.x]",  # 2 wrong rule
+                    "c = md5(z)                         # karnak:ignore[pattern.python]",  # 3 prefix
+                    "# karnak:ignore[pattern.python.ecb-mode]",                        # 4 above ->
                     "d = ecb()",                                                          # 5 target
                     "e = risky()",                                                        # 6 no directive
                 ]
@@ -92,13 +92,17 @@ def main() -> int:
 
         # --- directive parsing edge cases ---------------------------------------------
         check(parse_inline_directives("nothing here") is None, "found a directive where there is none")
-        check(parse_inline_directives("x # coderecon:ignore") == [], "bare token should parse to []")
+        check(parse_inline_directives("x # karnak:ignore") == [], "bare token should parse to []")
         check(
-            parse_inline_directives("// coderecon:ignore[a.b, c.d]") == ["a.b", "c.d"],
+            parse_inline_directives("x # coderecon:ignore[a.b]") == ["a.b"],
+            "legacy coderecon:ignore token must still be honoured",
+        )
+        check(
+            parse_inline_directives("// karnak:ignore[a.b, c.d]") == ["a.b", "c.d"],
             "comma-separated selectors did not parse",
         )
         check(
-            parse_inline_directives("<!-- CODERECON:IGNORE -->") == [],
+            parse_inline_directives("<!-- KARNAK:IGNORE -->") == [],
             "token match should be case-insensitive and marker-agnostic",
         )
 

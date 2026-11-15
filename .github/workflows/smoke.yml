@@ -21,7 +21,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Compile everything
-        run: python -m compileall -q codereconwork dev
+        run: python -m compileall -q karnak_scan dev
 
       - name: Smoke suites (bare env, zero dependencies)
         # The bare run is the one that matters: the project promises stdlib only.
@@ -42,10 +42,10 @@ jobs:
       - name: Install and run the CLI for real
         run: |
           pip install .
-          recon --version
-          recon rules --json > /dev/null
+          karnak --version
+          karnak rules --json > /dev/null
           # Scanning itself finds planted fixture credentials, so exit 1 is correct here.
-          recon code . --no-color --quiet --json report.json || test $? -eq 1
+          karnak code . --no-color --quiet --json report.json || test $? -eq 1
           python -c "import json; d=json.load(open('report.json')); assert d['findings'], 'no findings'; print(len(d['findings']), 'findings')"
-          recon code . --no-color --quiet --no-fail --html report.html
+          karnak code . --no-color --quiet --no-fail --html report.html
           grep -q "default-src 'none'" report.html

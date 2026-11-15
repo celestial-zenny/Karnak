@@ -25,12 +25,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.core.context import Config, ScanContext  # noqa: E402
-from codereconwork.core.engine import run_code_modules, select_modules  # noqa: E402
-from codereconwork.core.finding import Confidence  # noqa: E402
-from codereconwork.core.walker import collect  # noqa: E402
-from codereconwork.modules.patterns import PY_CHECKS, comment_spans  # noqa: E402
-import codereconwork.modules  # noqa: E402,F401  - populates the module registry
+from karnak_scan.core.context import Config, ScanContext  # noqa: E402
+from karnak_scan.core.engine import run_code_modules, select_modules  # noqa: E402
+from karnak_scan.core.finding import Confidence  # noqa: E402
+from karnak_scan.core.walker import collect  # noqa: E402
+from karnak_scan.modules.patterns import PY_CHECKS, comment_spans  # noqa: E402
+import karnak_scan.modules  # noqa: E402,F401  - populates the module registry
 
 # --------------------------------------------------------------------------------------
 # Fixture
@@ -436,7 +436,7 @@ def main() -> int:
         for f in by_detection.get("regex", []):
             if f.confidence > Confidence.MEDIUM and not f.extra.get("capped"):
                 # Only legitimate if the rule opted out via `unambiguous`.
-                from codereconwork.core.rules import load_all_builtin
+                from karnak_scan.core.rules import load_all_builtin
 
                 rule = next(
                     (r for r in load_all_builtin("patterns_") if r.id == f.rule_id), None

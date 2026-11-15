@@ -18,7 +18,7 @@ Three properties are load-bearing:
   as an incomplete scan, and hidden test-code findings are counted, exactly as the other
   renderers do, because every count here comes from the same `ReportPayload`.
 
-Also used as the results view of `recon ui`, which shows this same page.
+Also used as the results view of `karnak ui`, which shows this same page.
 """
 
 from __future__ import annotations

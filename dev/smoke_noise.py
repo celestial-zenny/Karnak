@@ -26,7 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.cli import main as cli_main  # noqa: E402
+from karnak_scan.cli import main as cli_main  # noqa: E402
 
 FIXTURE = {
     # Production code: everything here must survive the default run.

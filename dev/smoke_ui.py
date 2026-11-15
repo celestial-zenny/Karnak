@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`recon ui`: the local web server, driven over real HTTP on loopback.
+"""`karnak ui`: the local web server, driven over real HTTP on loopback.
 
 A server that reads folders and runs scans is reachable by every web page the user has
 open, so most of what this checks is the lock on the door:
@@ -35,7 +35,7 @@ sys.path.insert(0, str(HERE))
 
 import smoke  # noqa: E402  - reuse its fixture, so credential literals live in one place
 
-from codereconwork import ui  # noqa: E402
+from karnak_scan import ui  # noqa: E402
 
 failures: List[str] = []
 

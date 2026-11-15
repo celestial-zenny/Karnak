@@ -42,7 +42,7 @@ from typing import Dict, List, Optional
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "dev" / "corpus.json"
 BASELINE = ROOT / "dev" / "corpus_baseline.json"
-DEFAULT_CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "codereconwork" / "corpus"
+DEFAULT_CACHE = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "karnak_scan" / "corpus"
 
 
 def fetch(repo: dict, cache: Path) -> Path:
@@ -74,7 +74,7 @@ def scan(path: Path) -> List[dict]:
         out = Path(tmp) / "report.json"
         proc = subprocess.run(
             [
-                sys.executable, "-m", "codereconwork.cli", "code", str(path),
+                sys.executable, "-m", "karnak_scan.cli", "code", str(path),
                 "--offline", "--quiet", "--no-color", "--no-fail", "--json", str(out),
             ],
             cwd=ROOT,

@@ -36,8 +36,8 @@ from ..core.finding import Confidence, Finding, Severity, sort_findings
 from ..core.redact import url_without_password
 from ..core.rules import Rule
 
-TOOL_NAME = "code-recon"
-TOOL_INFORMATION_URI = "https://github.com/celestial-zenny/codereconz"
+TOOL_NAME = "karnak"
+TOOL_INFORMATION_URI = "https://github.com/celestial-zenny/karnak"
 
 SEVERITY_ORDER: Tuple[Severity, ...] = (
     Severity.CRITICAL,

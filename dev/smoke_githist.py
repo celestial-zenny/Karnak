@@ -29,7 +29,7 @@ from typing import List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.cli import main as cli_main  # noqa: E402
+from karnak_scan.cli import main as cli_main  # noqa: E402
 
 # Vendors' published example values; the Slack one split so this source has no contiguous
 # token for push protection to reject (see dev/smoke.py).

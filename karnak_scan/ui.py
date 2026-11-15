@@ -1,7 +1,7 @@
-"""`recon ui`: the scanner as a page in your browser, for people who do not use a terminal.
+"""`karnak ui`: the scanner as a page in your browser, for people who do not use a terminal.
 
 A small web server on this computer serves one page: pick a folder, press Scan, read the
-results, download the report. It runs the same scan as `recon code` (`cli.code_payload`)
+results, download the report. It runs the same scan as `karnak code` (`cli.code_payload`)
 and shows the same HTML report (`report.html`), so the two can never disagree.
 
 A local server that reads files and runs scans is an attractive target for any web page
@@ -61,7 +61,7 @@ class Job:
         self.finished: Optional[float] = None
 
     def run(self) -> None:
-        # Imported here: cli imports this module for `recon ui`, and the reverse import
+        # Imported here: cli imports this module for `karnak ui`, and the reverse import
         # at module load would be circular.
         from .cli import CliError, code_payload
 
@@ -174,7 +174,7 @@ def list_dirs(raw: str, default: Path) -> Dict[str, Any]:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = f"code-recon-ui/{__version__}"
+    server_version = f"karnak-ui/{__version__}"
     app: App  # set on the subclass made in serve()
 
     def log_message(self, *args: Any) -> None:  # noqa: D102 - keep the terminal quiet
@@ -206,9 +206,9 @@ class Handler(BaseHTTPRequestHandler):
         if not self._token_ok(query):
             self._send(
                 403,
-                b"<!DOCTYPE html><meta charset=utf-8><title>Code Recon</title>"
+                b"<!DOCTYPE html><meta charset=utf-8><title>Karnak</title>"
                 b"<p style='font:16px sans-serif;margin:40px'>This page needs the link "
-                b"printed in the terminal where you started <code>recon ui</code>.</p>",
+                b"printed in the terminal where you started <code>karnak ui</code>.</p>",
                 "text/html; charset=utf-8",
             )
             return False
@@ -353,7 +353,7 @@ def serve(start_dir: Path, *, port: int = 0, open_browser: bool = True, stream: 
     url = f"http://127.0.0.1:{app.port}/?t={app.token}"
     out = stream
     if out is not None:
-        print(f"Code Recon is running at:\n\n    {url}\n", file=out)
+        print(f"Karnak is running at:\n\n    {url}\n", file=out)
         print("It only accepts connections from this computer. Press Ctrl+C to stop.", file=out)
     if open_browser:
         try:
@@ -375,7 +375,7 @@ _PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Code Recon</title>
+<title>Karnak</title>
 <style>
 :root { --bg:#f6f7f9; --card:#fff; --text:#1b1f24; --muted:#5b6573; --line:#dde1e6; --accent:#2457c5;
   --accent-text:#fff; --hover:#eef2f8; --bad:#b3261e; --bad-bg:#fde8e7; --ok:#15803d; --ok-bg:#e5f5ea;
@@ -423,7 +423,7 @@ iframe { width:100%; border:1px solid var(--line); border-radius: 12px; backgrou
 </head>
 <body>
 <main>
-<h1>Code Recon</h1>
+<h1>Karnak</h1>
 <p class="lede">Find leaked passwords, API keys and risky code in a project folder. The scan runs on this
 computer; your code is not uploaded anywhere.</p>
 
@@ -465,7 +465,7 @@ computer; your code is not uploaded anywhere.</p>
 </section>
 
 <iframe id="report" title="Scan report" hidden></iframe>
-<p class="lede" style="margin-top:24px;font-size:13px">Code Recon {{VERSION}} · runs locally, accepts
+<p class="lede" style="margin-top:24px;font-size:13px">Karnak {{VERSION}} · runs locally, accepts
 connections from this computer only.</p>
 </main>
 <script nonce="{{NONCE}}">

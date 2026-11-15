@@ -31,7 +31,7 @@ from typing import Dict, List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from codereconwork.cli import main as cli_main  # noqa: E402
+from karnak_scan.cli import main as cli_main  # noqa: E402
 
 PEM_HEADER = "-----BEGIN OPENSSH " + "PRIVATE KEY-----"
 ENV_VALUES = ["postgres://admin:hunter2-db@db.internal/prod", "sk_live_ZZsmokeZZvalueZZ"]
