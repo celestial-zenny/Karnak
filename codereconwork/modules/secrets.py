@@ -30,7 +30,7 @@ from ..core.heuristics import (
     run_validator,
     shannon_entropy,
 )
-from ..core.redact import fingerprint_secret, mask, safe_snippet, snippet_through_marker
+from ..core.redact import fingerprint_secret, mask, snippet_through_marker, splice_mask
 from ..core.rules import Rule, filter_rules, load_builtin, load_pack
 from ..core.textutil import line_of, line_starts
 from ..core.walker import ScanFile
@@ -164,7 +164,12 @@ class SecretScanner:
                     snippet=(
                         snippet_through_marker(raw_line, secret)
                         if key_header
-                        else safe_snippet(raw_line, secret)
+                        else splice_mask(
+                            raw_line,
+                            line_start,
+                            match.span(rule.secret_group if rule.secret_group is not None else rule.group),
+                            secret,
+                        )
                     ),
                     module=module,
                     remediation=rule.remediation,

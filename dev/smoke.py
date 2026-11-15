@@ -62,6 +62,8 @@ AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
 GITHUB_TOKEN = "ghp_16C7e42F292c6912E7710c838347Ae178B4a"
 SLACK_BOT = "{SLACK_TOKEN}"
 DATABASE_URL = "postgres://admin:s3cr3tP4ssw0rd99@db.internal:5432/prod"
+# A password under 6 characters: string-search masking has to skip values that short.
+MONGO_URL = "mongodb://app:Qz7xp@mongo.internal:27017/app"
 db_password = "password"
 ''',
     # Every value here must be rejected by the heuristics. This is the half of the test
@@ -167,6 +169,7 @@ def main() -> int:
             "AKIAIOSFODNN7EXAMPLE",
             "ghp_16C7e42F292c6912E7710c838347Ae178B4a",
             "s3cr3tP4ssw0rd99",
+            ":Qz7xp@",
         ]
         for result in results:
             for f in result.findings:

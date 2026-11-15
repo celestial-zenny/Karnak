@@ -39,6 +39,7 @@ from ..core.engine import FileScanModule, register
 from ..core.finding import Confidence, Finding, Severity
 from ..core.heuristics import is_placeholder, is_test_context
 from ..core.redact import MAX_SNIPPET, mask, safe_snippet
+from ..core.redact import splice_mask as _splice_mask
 from ..core.rules import Rule, filter_rules, load_all_builtin, load_pack, selector_matches
 from ..core.textutil import line_of, line_span, line_starts
 from ..core.walker import ScanFile
@@ -1531,25 +1532,6 @@ class PythonAstAnalyzer(ast.NodeVisitor):
 _CREDENTIAL_TAGS = frozenset(
     {"secret", "credential", "credentials", "credential-exposure", "default-password"}
 )
-
-
-def _splice_mask(raw_line: str, line_start: int, span: Tuple[int, int], secret: str) -> str:
-    """Replace `span` (absolute offsets) inside `raw_line` with the masked value."""
-    begin = span[0] - line_start
-    end = span[1] - line_start
-    first_break = raw_line.find("\n")
-    if first_break != -1 and begin > first_break:
-        # The captured value is on a later line of a multi-line match; showing the first
-        # line unredacted is safe, and showing the value's line is what matters.
-        raw_line = raw_line[first_break + 1 :]
-        begin -= first_break + 1
-        end -= first_break + 1
-    if begin < 0 or end > len(raw_line) or begin >= end:
-        # Offsets did not line up; refuse to guess and drop the snippet entirely rather
-        # than risk emitting the raw value.
-        return f"<redacted: {mask(secret)}>"
-    out = (raw_line[:begin] + mask(secret) + raw_line[end:]).splitlines()[0].strip()
-    return out if len(out) <= MAX_SNIPPET else out[:MAX_SNIPPET] + "…"
 
 
 @dataclass

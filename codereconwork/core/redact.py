@@ -12,7 +12,7 @@ Finding. `Finding.snippet` is documented as already-redacted.
 from __future__ import annotations
 
 import hashlib
-from typing import Iterable, Optional
+from typing import Iterable, Optional, Tuple
 
 # Show at most this many leading characters, so a human can still recognise *which*
 # key it is (matching against a secrets manager) without the value being usable.
@@ -84,6 +84,30 @@ def redact_in_line(line: str, secrets: Iterable[str]) -> str:
     if len(out) > MAX_SNIPPET:
         out = out[:MAX_SNIPPET] + "…"
     return out
+
+
+def splice_mask(raw_line: str, line_start: int, span: Tuple[int, int], secret: str) -> str:
+    """Replace `span` (absolute offsets) inside `raw_line` with the masked value.
+
+    Positional, so a short password is masked as reliably as a long one; `redact_in_line`
+    has to skip values under 6 characters, which a string search would also hit in
+    ordinary words. Any other copy of the value on the line is then masked by search.
+    """
+    begin = span[0] - line_start
+    end = span[1] - line_start
+    first_break = raw_line.find("\n")
+    if first_break != -1 and begin > first_break:
+        # The captured value is on a later line of a multi-line match; showing the first
+        # line unredacted is safe, and showing the value's line is what matters.
+        raw_line = raw_line[first_break + 1 :]
+        begin -= first_break + 1
+        end -= first_break + 1
+    if begin < 0 or end > len(raw_line) or begin >= end:
+        # Offsets did not line up; refuse to guess and drop the snippet entirely rather
+        # than risk emitting the raw value.
+        return f"<redacted: {mask(secret)}>"
+    out = (raw_line[:begin] + mask(secret) + raw_line[end:]).splitlines()[0]
+    return redact_in_line(out, [secret])
 
 
 def safe_snippet(line: str, secret: Optional[str] = None) -> str:
