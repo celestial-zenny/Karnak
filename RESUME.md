@@ -1,4 +1,4 @@
-# Code Recon — resume notes
+# Karnak — resume notes
 
 > **Renamed 2026-11-14: Code Recon is now Karnak.** Package `codereconwork` -> `karnak_scan`,
 > CLI `recon` -> `karnak`, PyPI name `karnak-scan`, inline token `coderecon:ignore` ->
@@ -6,16 +6,25 @@
 > this line is history and uses the old names.
 
 
-**Status: THE VERTICAL SLICE IS RUNNABLE. `recon code .` works end to end over both
-file-scan modules and all 157 rules + 26 AST checks, with terminal/JSON/SARIF output,
-baselines, and inline suppression. Exit codes wired (0/1/2). Live phase is gated and
-refuses correctly, but has no modules yet.**
+## Current state (2026-11-15) — read this first
 
-**Paths changed 2026-08-23: the project is now `~/codereconwork` and the Python package
-is `codereconwork` (was `~/code-recon` / `coderecon`). Imports are `from
-codereconwork.core...`.**
+**Version 0.2.0. All work since the rename is on branch `ccr-411742fd-712r8i`
+(PR #3, open, not merged); `main` is behind it.** Modules working: `secrets`,
+`patterns`, `deps`, `artifacts`, `githist`, `cicd`. Outputs: terminal, JSON, SARIF,
+HTML. Front ends: CLI, `karnak ui`, double-click app, `karnak web`. 12 smoke suites
+pass (`for s in dev/smoke*.py; do python3 $s; done`). No GitHub release published yet.
+The plan file `~/.claude/plans/lovely-cooking-unicorn.md` lives on the owner's machine,
+not in cloud sessions; the phases are summarised under "Roadmap" in README.md.
 
-Plan file: `~/.claude/plans/lovely-cooking-unicorn.md`
+**Next, in order:**
+1. Owner: mark GitGuardian incident 40040398 as a false positive, merge PR #3, then
+   tag `v0.2.0` (the app workflow publishes the Release).
+2. Restyle `karnak ui` and the HTML report header in the "Fault line" brand (`web/brand.py`).
+3. Phase 3: GitHub Action wrapper and PyPI package (`karnak-scan`).
+4. `surface` module (routes, unauthenticated state-changing endpoints).
+5. `live/` probes behind the existing gate; the stdlib DNS resolver is the big one.
+
+Session notes below are history, newest first, and older ones use the old names.
 
 ## Session 5 (2026-11-13) — direction chosen, noise brought down, proxy support
 

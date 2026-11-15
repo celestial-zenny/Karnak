@@ -3,15 +3,18 @@
 *Formerly Code Recon.*
 
 Security reconnaissance for codebases. Finds hardcoded credentials, dangerous code
-patterns, and known-vulnerable dependencies, then reports them to your terminal, to
-JSON, to SARIF for GitHub code scanning, or to a plain-English HTML report you can hand
-to a client. Prefer not to use a terminal? `karnak ui` runs it as a page in your browser.
+patterns, known-vulnerable dependencies, files that should never have been committed,
+secrets deleted from the code but still in git history, and risky CI/CD setups. It
+reports them to your terminal, to JSON, to SARIF for GitHub code scanning, or to a
+plain-English HTML report you can hand to a client. Prefer not to use a terminal?
+`karnak ui` runs it as a page in your browser.
 
 Runs on the Python standard library alone. No install of anything else required.
 
-> **Status: alpha, and honest about it.** The codebase scanner works end to end and is
-> what you should try. The live-probing phase is gated, refuses to run, and has no
-> modules behind it yet. See [What works today](#what-works-today) before you judge it.
+> **Status: alpha (0.2.0), and honest about it.** The codebase scanner works end to end
+> and is what you should try. The live-probing phase is gated, refuses to run, and has
+> no modules behind it yet. See [What works today](#what-works-today) and the
+> [roadmap](#roadmap) before you judge it.
 
 ```
 $ karnak code .
@@ -56,7 +59,8 @@ pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs 
 ## No terminal? Use the app
 
 **Download it.** Each [release](https://github.com/celestial-zenny/Karnak/releases) has a
-ready-to-run app; nothing else to install, not even Python:
+ready-to-run app; nothing else to install, not even Python. (The first release, v0.2.0,
+has not been published yet; until it is, use `karnak ui` below.)
 
 | System | Download | First launch |
 |--------|----------|--------------|
@@ -89,7 +93,8 @@ check, which sends package names and versions (not code) to OSV.dev; untick it t
 ## Online scanner (`karnak web`)
 
 A website where anyone can paste a **public** GitHub repository and get the same report
-in the browser, with downloads. It is built for strangers to use:
+in the browser, with downloads. It is not hosted anywhere yet; you can run it yourself.
+It is built for strangers to use:
 
 - Only `github.com/owner/repo` is accepted; the clone URL is rebuilt from those two
   names and git is restricted to https, so no input can reach another host or the disk.
@@ -207,24 +212,20 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
   forbids scripts, so it is safe to open on an air-gapped machine or send to a client.
 - **`karnak ui`** — the same scan and report in a local browser page, for people who do
   not use a terminal. Loopback only, token-protected, nothing uploaded.
+- **Double-click app** — `karnak ui` packaged for Windows, macOS and Linux, built and
+  smoke-tested in CI. No Python needed.
+- **`karnak web`** — a self-hostable scanner site for public GitHub repositories.
 - **Baselines and inline suppression.**
-
 - **`artifacts`** — files that should never be committed: `.env`, private keys and
   keystores, Terraform state, `.npmrc`/`.pypirc`/`.netrc`/`.git-credentials` with
   credentials, shell histories, database dumps, backups. Uses `git ls-files`, so files
   force-added past `.gitignore` are caught, and warns about sensitive files that are not
   committed yet but not ignored either. `.env` findings name the variables, never values.
-
 - **`githist`** — secrets that were deleted from the code but are still in git history.
   They look fixed, are in every clone, and are rarely rotated. The added lines of the
   last `--history-depth` commits on every branch go through the same secret rules;
   anything still in the code is left to `secrets`, so each key is reported once, at the
   commit that introduced it.
-
-Both `artifacts` and `githist` run git with the repository's own hooks, diff drivers,
-textconv filters and fsmonitor disabled, so scanning an untrusted repository cannot
-execute code from its `.git/config`.
-
 - **`cicd`** — GitHub Actions workflows: untrusted event text (issue titles, PR
   branch names, comment bodies) pasted into `run:` or `script:` bodies, critical on
   privileged triggers; `pull_request_target` workflows that check out the PR's code;
@@ -232,6 +233,10 @@ execute code from its `.git/config`.
   `write-all` tokens; re-enabled unsafe commands. Dockerfiles: final stage running as
   root, unpinned base images, secrets in `ENV`/`ARG` (masked), `ADD` of a URL without a
   checksum.
+
+`artifacts` and `githist` run git with the repository's own hooks, diff drivers,
+textconv filters and fsmonitor disabled, so scanning an untrusted repository cannot
+execute code from its `.git/config`.
 
 **Not built yet:**
 
@@ -241,6 +246,21 @@ execute code from its `.git/config`.
   probe modules behind it. `karnak live` will refuse to do anything useful.
 - A committed clean-code fixture. Noise is measured instead by `dev/corpus.py` (below);
   **expect some noise** while it comes down. Current smoke coverage: 12 suites, all passing.
+
+## Roadmap
+
+Karnak is aimed at pentesters and security consultants first; a paid scan service for
+AI-built apps comes later.
+
+| Phase | What | State |
+|-------|------|-------|
+| 1. Trust | Noise brought down on real code (`dev/corpus.py`), missed secrets fixed, `--proxy` / `--ca-bundle` | **Done** |
+| 2. Checks and deliverables | `artifacts`, `githist`, `cicd`; HTML report; `karnak ui`; double-click app; `karnak web` | **Mostly done.** Left: restyle the `karnak ui` page and HTML report header in the new "Fault line" look; the `surface` module |
+| 3. Free release | Tag and publish v0.2.0 with the apps; a GitHub Action; a PyPI package | Next |
+| 4. Paid product | Hosted scanning service | Later |
+
+The gated `live/` probes (DNS, certificate transparency, TCP connect, TLS, HTTP headers)
+are planned too. The bundled stdlib DNS resolver is the largest single piece left.
 
 ## Design invariants
 
