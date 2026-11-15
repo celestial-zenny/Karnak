@@ -86,6 +86,29 @@ Everything runs on your computer: the app only accepts connections from this mac
 and your code is never uploaded. The one thing sent anywhere is the optional dependency
 check, which sends package names and versions (not code) to OSV.dev; untick it to skip.
 
+## Online scanner (`karnak web`)
+
+A website where anyone can paste a **public** GitHub repository and get the same report
+in the browser, with downloads. It is built for strangers to use:
+
+- Only `github.com/owner/repo` is accepted; the clone URL is rebuilt from those two
+  names and git is restricted to https, so no input can reach another host or the disk.
+- Per-client hourly quota, a worker pool and queue limit, a clone timeout and size cap.
+- The clone is deleted as soon as the scan ends; reports live in memory for an hour.
+- No cookies or accounts; strict CSP with per-response script nonces.
+
+Run it locally with `karnak web`, or deploy the included container:
+
+```bash
+fly launch --copy-config --no-deploy   # once: pick a unique app name in fly.toml
+fly deploy
+```
+
+Settings are environment variables: `KARNAK_WORKERS`, `KARNAK_SCANS_PER_HOUR`,
+`KARNAK_MAX_REPO_MB`, `KARNAK_CLONE_DEPTH`, `KARNAK_CLIENT_IP_HEADER` (set to the header
+your proxy puts the real client address in, e.g. `Fly-Client-IP`; never trust it
+otherwise), `KARNAK_HSTS=1` behind TLS.
+
 ## Usage
 
 ```bash
@@ -217,7 +240,7 @@ execute code from its `.git/config`.
   surface exists and the authorization gate is implemented and tested, but there are no
   probe modules behind it. `karnak live` will refuse to do anything useful.
 - A committed clean-code fixture. Noise is measured instead by `dev/corpus.py` (below);
-  **expect some noise** while it comes down. Current smoke coverage: 11 suites, all passing.
+  **expect some noise** while it comes down. Current smoke coverage: 12 suites, all passing.
 
 ## Design invariants
 

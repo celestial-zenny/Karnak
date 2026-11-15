@@ -1,0 +1,11 @@
+.git
+.github
+dev
+packaging
+build
+dist
+*.egg-info
+**/__pycache__
+*.sarif
+*.json
+!karnak_scan/rules/*.json

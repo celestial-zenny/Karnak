@@ -98,8 +98,22 @@ smoke-tested; tags v* publish a Release via `gh`; PRs touching packaging build t
 startup output (the link was lost when stdout was a pipe). Unsigned: SmartScreen and
 Gatekeeper warnings are documented in the README. Linux build verified here (10 MB).
 
-**Next:** watch the first Windows/macOS builds; then Phase 3 (publish as a GitHub
-Action and on PyPI); code signing when there is a budget for it. Remaining known noise on real projects is mostly
+App builds verified on Windows/macOS/Linux in CI (run 43769473329). Version is 0.2.0;
+the release job refuses a tag that disagrees with pyproject. Tag `v0.2.0` once PR #3
+is merged (the owner asked for v0.2.0).
+
+**Web app (2026-11-15):** `karnak_scan/web/` (`brand.py` visual tokens + logo,
+`server.py` hosted scanner, `karnak web`). Public github.com only (`parse_repo` +
+URL rebuilt + `core.git.clone_https`, https-only), quotas, worker pool, size cap,
+clones deleted, reports expire. `Dockerfile` (non-root), `fly.toml`,
+`.github/workflows/web.yml` builds and probes the image (no Docker daemon in the
+sandbox). `dev/smoke_web.py`.
+
+**DESIGN DIRECTION CHANGED:** the owner meant Karnak the Marvel character (sees the
+flaw in everything), not the Egyptian temple. The current "Temple at night" brand
+(eye logo) is provisional. Do NOT copy Marvel's character likeness, costume, Inhumans
+name or art (IP risk for a commercial product); build an original identity on the
+concept: fault lines, the weak point, precision. Awaiting the owner's pick. Remaining known noise on real projects is mostly
 `mark_safe` and SQL string-building inside Django's own internals — review-worthy
 sinks for an auditor, so left alone.
 

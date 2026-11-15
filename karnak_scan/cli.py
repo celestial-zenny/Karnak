@@ -279,6 +279,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="command", metavar="COMMAND")
 
+    web = subs.add_parser("web", help="run the hosted scanner website (public GitHub repositories)")
+    web.add_argument("--host", default="127.0.0.1",
+                     help="address to listen on (default 127.0.0.1; use 0.0.0.0 in a container)")
+    web.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")),
+                     help="port (default: $PORT or 8080)")
+
     ui = subs.add_parser("ui", help="open the scanner in your web browser (no terminal needed after this)")
     ui.add_argument("folder", nargs="?", help="folder the picker starts in (default: current folder)")
     ui.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")
@@ -970,6 +976,15 @@ def cmd_baseline(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
 # Entry point
 # --------------------------------------------------------------------------------------
 
+def cmd_web(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
+    from .web.server import serve as serve_web
+
+    try:
+        return serve_web(args.host, args.port, stream=stdout)
+    except OSError as exc:
+        raise CliError(f"cannot listen on {args.host}:{args.port}: {exc}") from exc
+
+
 def cmd_ui(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
     from .ui import serve
 
@@ -985,6 +1000,7 @@ def cmd_ui(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
 _COMMANDS: Dict[str, Callable[[argparse.Namespace, Any, Any], int]] = {
     "code": cmd_code,
     "ui": cmd_ui,
+    "web": cmd_web,
     "live": cmd_live,
     "full": cmd_full,
     "rules": cmd_rules,

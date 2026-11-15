@@ -117,6 +117,41 @@ def stream_git(root: Path, args: Sequence[str]) -> Iterator[bytes]:
         raise GitError(message[-1] if message else f"git {args[0]} exited {code}")
 
 
+def clone_https(url: str, dest: Path, *, depth: int, timeout: float) -> None:
+    """Shallow-clone a repository over https only, for the hosted scanner.
+
+    Every other transport (file://, ssh, git://, ext::) stays blocked by
+    protocol.allow=never, so a URL cannot make the server read its own disk or reach
+    an internal host over another protocol. No credential helper and no prompt: a
+    private or missing repository fails fast instead of hanging. No tags, one branch,
+    no submodules.
+    """
+    if not git_available():
+        raise GitError("git is not installed")
+    argv = ["git"]
+    for item in _SAFE_CONFIG:
+        argv += ["-c", item]
+    argv += [
+        "-c", "protocol.https.allow=always",
+        "clone", "--quiet", "--depth", str(depth), "--no-tags", "--single-branch",
+        "--", url, str(dest),
+    ]
+    try:
+        proc = subprocess.run(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=_env(),
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise GitError(f"cloning took longer than {timeout:.0f}s") from exc
+    if proc.returncode != 0:
+        message = proc.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise GitError(message[-1] if message else f"git clone exited {proc.returncode}")
+
+
 def repo_toplevel(path: Path) -> Optional[Path]:
     """The work tree root containing `path`, or None if it is not inside a repository."""
     try:
