@@ -602,7 +602,7 @@ def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -
         rule = "secret." + f.rule_id[len("history."):] if f.rule_id.startswith("history.") else f.rule_id
         generic = rule.startswith(_GENERIC_SECRET_RULES)
         if f.path and (
-            (is_test_context(f.path) and (generic or f.module in ("patterns", "artifacts")))
+            (is_test_context(f.path) and (generic or f.module in ("patterns", "artifacts", "cicd")))
             or (generic and language_for(Path(f.path).name) in _PROSE_LANGUAGES)
         ):
             hidden += 1

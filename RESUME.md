@@ -65,8 +65,31 @@ and gained 4 genuine hardcoded credentials. Smokes: 7 suites, pass on 3.9 and 3.
   (`redact.snippet_through_marker`), and keys are fingerprinted by body, so two keys
   in one file are no longer merged into one finding.
 
-**Next (Phase 2, part 2):** `artifacts`, `githist`, `cicd`. Then a double-click
-package (PyInstaller via GitHub Actions) so non-technical users need no Python. Remaining known noise on real projects is mostly
+**Phase 2, part 2 (2026-11-15): `artifacts`, `githist`, `cicd` — DONE.** PR #3 open.
+- `main` was renamed (Code Recon -> Karnak, `codereconwork` -> `karnak_scan`, `recon`
+  -> `karnak`, Apache 2.0) while this branch was open; merged in, all new code renamed.
+- `core/git.py`: every git call hardened (fsmonitor off, hooks/pager/credential helpers
+  neutralised, `--no-ext-diff --no-textconv`, scrubbed `GIT_*`). Plain `git ls-files`
+  runs a repo's `core.fsmonitor`; plain `git log -p` runs its textconv. Both smokes
+  plant one and prove plain git runs it and the scan does not.
+- `artifacts`: presence-based (`git ls-files`, so force-added files count), plus
+  un-ignored untracked sensitive files. Whole-file findings carry `extra.scope="file"`
+  so suppression does not note a missing line for each.
+- `githist`: added lines of the newest `--history-depth` commits on all branches through
+  the same SecretScanner; reported only if the secret is gone from the whole current
+  tree (moved files count as present). Rule ids `history.<rule>`.
+- `cicd`: line-based workflow reader (no YAML dependency) + Dockerfile instruction
+  parser. Unpinned actions aggregated per `owner/action@ref` in `finish()`.
+- Two more pre-existing leaks fixed: short passwords (<6 chars) printed in secret
+  snippets (now `redact.splice_mask`, positional); see the 2026-11-14 private-key fix.
+- CI pinned to ubuntu-24.04 (ubuntu-latest = 26.04 has no Python 3.9). GitGuardian
+  flagged a planted test password; the source no longer has the literal, but the
+  incident on the old commit needs marking as a false positive in GitGuardian.
+- Corpus: real projects 120 -> 145, all genuine action-pinning findings; training apps
+  213 -> 240.
+
+**Next:** a double-click package (PyInstaller via GitHub Actions) so non-technical users
+need no Python; then Phase 3 (publish as a GitHub Action and on PyPI). Remaining known noise on real projects is mostly
 `mark_safe` and SQL string-building inside Django's own internals — review-worthy
 sinks for an auditor, so left alone.
 

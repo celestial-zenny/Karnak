@@ -1,6 +1,8 @@
 {
  "DVWA": {
   "artifact.database-file": 1,
+  "cicd.docker.runs-as-root": 1,
+  "cicd.gha.unpinned-action": 4,
   "pattern.generic.trust-forwarded-header": 1,
   "pattern.generic.weak-crypto-algorithm": 3,
   "pattern.js.innerhtml-assignment": 3,
@@ -20,6 +22,7 @@
  },
  "Vulnerable-Flask-App": {
   "artifact.database-file": 1,
+  "cicd.docker.runs-as-root": 1,
   "pattern.generic.default-credentials": 1,
   "pattern.generic.tls-verification-disabled": 1,
   "pattern.js.document-write": 1,
@@ -33,6 +36,8 @@
   "secret.generic.password": 1
  },
  "WebGoat": {
+  "cicd.docker.runs-as-root": 1,
+  "cicd.gha.unpinned-action": 9,
   "pattern.generic.bind-all-interfaces": 1,
   "pattern.generic.debug-enabled": 1,
   "pattern.generic.default-credentials": 1,
@@ -53,6 +58,7 @@
   "secret.private-key.pem": 2
  },
  "django": {
+  "cicd.gha.unpinned-action": 1,
   "pattern.generic.debug-enabled": 1,
   "pattern.python.archive-extract-path-traversal": 3,
   "pattern.python.assert-for-validation": 2,
@@ -82,12 +88,16 @@
   "pattern.python.xss-mark-safe": 1
  },
  "gin": {
+  "cicd.gha.unpinned-action": 4,
   "pattern.generic.trust-forwarded-header": 2,
   "secret.private-key.pem": 1
  },
  "juice-shop": {
   "artifact.backup-file": 3,
   "artifact.password-database": 1,
+  "cicd.docker.unpinned-base": 1,
+  "cicd.gha.branch-pinned-action": 1,
+  "cicd.gha.unpinned-action": 2,
   "pattern.generic.trust-forwarded-header": 5,
   "pattern.iac.tf-open-ingress": 5,
   "pattern.js.document-write": 1,
@@ -104,8 +114,13 @@
   "secret.generic.password": 11,
   "secret.private-key.pem": 3
  },
- "nvm": {},
+ "nvm": {
+  "cicd.gha.branch-pinned-action": 5,
+  "cicd.gha.unpinned-action": 3
+ },
  "railsgoat": {
+  "cicd.docker.runs-as-root": 2,
+  "cicd.gha.unpinned-action": 1,
   "pattern.generic.debug-enabled": 3,
   "pattern.generic.hardcoded-jwt-secret": 1,
   "pattern.js.document-write": 1,
@@ -123,15 +138,22 @@
   "secret.private-key.pem": 4
  },
  "sinatra": {
+  "cicd.gha.unpinned-action": 3,
   "pattern.ruby.command-interpolated": 3,
   "pattern.ruby.eval-interpolated": 1,
   "pattern.ruby.yaml-unsafe-load": 1
  },
  "spring-petclinic": {
+  "cicd.gha.unpinned-action": 2,
   "pattern.generic.sql-grant-all": 1
  },
- "terraform-aws-vpc": {},
+ "terraform-aws-vpc": {
+  "cicd.gha.unpinned-action": 7
+ },
  "terragoat": {
+  "cicd.docker.runs-as-root": 1,
+  "cicd.gha.branch-pinned-action": 2,
+  "cicd.gha.unpinned-action": 1,
   "pattern.iac.tf-encryption-disabled": 2,
   "pattern.iac.tf-open-admin-port": 1,
   "pattern.iac.tf-open-ingress": 3,

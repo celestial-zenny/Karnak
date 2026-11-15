@@ -183,15 +183,22 @@ Both `artifacts` and `githist` run git with the repository's own hooks, diff dri
 textconv filters and fsmonitor disabled, so scanning an untrusted repository cannot
 execute code from its `.git/config`.
 
+- **`cicd`** — GitHub Actions workflows: untrusted event text (issue titles, PR
+  branch names, comment bodies) pasted into `run:` or `script:` bodies, critical on
+  privileged triggers; `pull_request_target` workflows that check out the PR's code;
+  third-party actions on a tag or branch instead of a commit (one finding per action);
+  `write-all` tokens; re-enabled unsafe commands. Dockerfiles: final stage running as
+  root, unpinned base images, secrets in `ENV`/`ARG` (masked), `ADD` of a URL without a
+  checksum.
+
 **Not built yet:**
 
-- `cicd` (GitHub Actions script injection, unpinned actions, Dockerfile issues)
 - `surface` (route extraction, unauthenticated state-changing endpoints)
 - `live/` (DNS, certificate transparency, TCP connect, TLS, HTTP headers). The CLI
   surface exists and the authorization gate is implemented and tested, but there are no
   probe modules behind it. `karnak live` will refuse to do anything useful.
 - A committed clean-code fixture. Noise is measured instead by `dev/corpus.py` (below);
-  **expect some noise** while it comes down. Current smoke coverage: 10 suites, all passing.
+  **expect some noise** while it comes down. Current smoke coverage: 11 suites, all passing.
 
 ## Design invariants
 

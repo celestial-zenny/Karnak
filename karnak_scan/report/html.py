@@ -52,6 +52,7 @@ DETECTION_MEANING: Dict[str, str] = {
     "filename": "found by file name",
     "filename+content": "found by file name and contents",
     "git-history": "found in git history",
+    "parsed": "found by reading the file's structure",
 }
 
 _SEVERITIES = (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO)
