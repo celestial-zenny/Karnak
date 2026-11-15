@@ -19,6 +19,10 @@ the user happens to have open, so it is locked down the same way a desktop app w
 * **The page builds the DOM with textContent only.** Folder names are attacker-chosen
   data as far as the page is concerned.
 
+Launched from the double-click app (`karnak_scan.app`) there is no terminal to press
+Ctrl+C in, so the page has a Quit button, sends a heartbeat while it is open, and the
+server stops itself once no page has been open for a while and no scan is running.
+
 Standard library only, like the rest of the project.
 """
 
@@ -123,6 +127,13 @@ class App:
         self.job: Optional[Job] = None
         self.lock = threading.Lock()
         self.port = 0
+        self.last_seen = time.monotonic()
+        self.stopping = False
+        # Set by make_server: stops the server from any thread, including a handler's.
+        self.request_stop = lambda: None
+
+    def busy(self) -> bool:
+        return self.job is not None and self.job.state == "running"
 
     def start_scan(self, path: Path, *, online: bool, include_tests: bool) -> Job:
         with self.lock:
@@ -200,6 +211,12 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def _gate(self, query: Dict[str, List[str]]) -> bool:
+        ok = self._gate_checks(query)
+        if ok:
+            self.app.last_seen = time.monotonic()
+        return ok
+
+    def _gate_checks(self, query: Dict[str, List[str]]) -> bool:
         if not self._host_ok():
             self._send(403, b"Forbidden: unexpected Host header.\n", "text/plain")
             return False
@@ -266,6 +283,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, list_dirs((query.get("path") or [""])[0], self.app.start_dir))
             except (FileNotFoundError, PermissionError) as exc:
                 self._json(400, {"error": str(exc)})
+        elif route == "/api/ping":
+            self._json(200, {"ok": True})
         elif route == "/api/scan":
             job = self.app.job
             self._json(200, job.status() if job else {"state": "idle"})
@@ -285,6 +304,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
             self._json(415, {"error": "expected application/json"})
+            return
+        if url.path == "/api/quit":
+            self._json(200, {"stopping": True})
+            self.app.stopping = True
+            self.app.request_stop()
             return
         if url.path != "/api/scan":
             self._json(404, {"error": "not found"})
@@ -345,16 +369,50 @@ def make_server(start_dir: Path, port: int = 0) -> "tuple[ThreadingHTTPServer, A
     handler = type("BoundHandler", (Handler,), {"app": app})
     httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
     app.port = httpd.server_address[1]
+    # shutdown() blocks until serve_forever() returns, so it must not run on the thread
+    # that is serving the request asking for it.
+    app.request_stop = lambda: threading.Thread(target=httpd.shutdown, daemon=True).start()
     return httpd, app
 
 
-def serve(start_dir: Path, *, port: int = 0, open_browser: bool = True, stream: Any = None) -> int:
+def watch_idle(app: App, timeout: float, *, interval: float = 5.0) -> threading.Thread:
+    """Stop the server after `timeout` seconds with no request and no running scan.
+
+    The page sends a heartbeat every 30 seconds while it is open, so this only fires
+    once every tab is closed. A running scan keeps the server up however long it takes.
+    """
+
+    def loop() -> None:
+        while not app.stopping:
+            time.sleep(interval)
+            if not app.busy() and time.monotonic() - app.last_seen > timeout:
+                app.stopping = True
+                app.request_stop()
+
+    thread = threading.Thread(target=loop, name="karnak-idle", daemon=True)
+    thread.start()
+    return thread
+
+
+def serve(
+    start_dir: Path,
+    *,
+    port: int = 0,
+    open_browser: bool = True,
+    stream: Any = None,
+    idle_timeout: Optional[float] = None,
+    how_to_stop: str = "Press Ctrl+C to stop.",
+) -> int:
     httpd, app = make_server(start_dir, port)
     url = f"http://127.0.0.1:{app.port}/?t={app.token}"
     out = stream
     if out is not None:
-        print(f"Karnak is running at:\n\n    {url}\n", file=out)
-        print("It only accepts connections from this computer. Press Ctrl+C to stop.", file=out)
+        # Flushed: under the double-click app stdout is often a pipe, not a terminal, and a
+        # buffered link is a link the user never sees.
+        print(f"Karnak is running at:\n\n    {url}\n", file=out, flush=True)
+        print(f"It only accepts connections from this computer. {how_to_stop}", file=out, flush=True)
+    if idle_timeout:
+        watch_idle(app, idle_timeout)
     if open_browser:
         try:
             webbrowser.open(url)
@@ -419,11 +477,12 @@ label.opt span small { display:block; color: var(--muted); }
 .summary strong { font-size: 18px; display:block; }
 iframe { width:100%; border:1px solid var(--line); border-radius: 12px; background: var(--bg); min-height: 600px; }
 [hidden] { display: none !important; }
+.top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 </style>
 </head>
 <body>
 <main>
-<h1>Karnak</h1>
+<div class="top"><h1>Karnak</h1><button class="btn" id="quit" type="button">Quit</button></div>
 <p class="lede">Find leaked passwords, API keys and risky code in a project folder. The scan runs on this
 computer; your code is not uploaded anywhere.</p>
 
@@ -465,6 +524,8 @@ computer; your code is not uploaded anywhere.</p>
 </section>
 
 <iframe id="report" title="Scan report" hidden></iframe>
+<section class="card" id="stopped" hidden><h2>Karnak has stopped</h2>
+  <p class="lede" style="margin:0">You can close this tab. Open Karnak again to run another scan.</p></section>
 <p class="lede" style="margin-top:24px;font-size:13px">Karnak {{VERSION}} · runs locally, accepts
 connections from this computer only.</p>
 </main>
@@ -576,6 +637,17 @@ connections from this computer only.</p>
   $("again").addEventListener("click", () => {
     show("result", false); show("report", false); show("pick", true); show("opts", true);
   });
+  $("quit").addEventListener("click", () => {
+    api("/api/quit", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })
+      .catch(() => null)
+      .then(() => {
+        clearTimeout(poller); clearInterval(heartbeat);
+        ["pick", "opts", "running", "result", "report", "quit"].forEach((id) => show(id, false));
+        show("stopped", true);
+      });
+  });
+  // Keeps an idle-timeout server (the double-click app) alive while this tab is open.
+  const heartbeat = setInterval(() => { api("/api/ping").catch(() => null); }, 30000);
   load("");
   api("/api/scan").then(({ data }) => { if (data.state === "running") { show("pick", false); show("opts", false); show("running", true); poll(); } });
 })();

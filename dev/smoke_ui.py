@@ -97,10 +97,13 @@ def main() -> int:
         c = Client(app.port, app.token)
         try:
             run_checks(c, httpd, app, root)
+            check_quit(c, app, thread)
         finally:
             httpd.shutdown()
             httpd.server_close()
             thread.join(timeout=5)
+        check_idle(root)
+        check_launcher()
 
     print()
     if failures:
@@ -110,9 +113,57 @@ def main() -> int:
     print(
         "PASS: loopback only, token and Host enforced, JSON and local Origin required for "
         "writes, no-store/no-referrer/framing headers set, nonce-locked script, no innerHTML; "
-        "picker hides dot-folders, API scan finishes, downloads carry findings and no secrets"
+        "picker hides dot-folders, API scan finishes, downloads carry findings and no secrets; "
+        "Quit guarded and stops the server; idle shutdown waits for heartbeats and scans"
     )
     return 0
+
+
+def check_quit(c: Client, app: "ui.App", thread: threading.Thread) -> None:
+    """Quit is a write: token and local Origin required, and it really stops the server."""
+    status, _, _ = c.request("POST", "/api/quit", token=None, body=b"{}", headers={"Content-Type": "application/json"})
+    check(status == 403, f"quit without a token: {status}, not 403")
+    status, _, _ = c.request("POST", "/api/quit", body=b"{}", headers={"Content-Type": "application/json", "Origin": "https://evil.example"})
+    check(status == 403, f"quit from a foreign Origin: {status}, not 403")
+    time.sleep(0.2)
+    if not thread.is_alive():
+        check(False, "a refused quit stopped the server anyway")
+        return
+    status, _, _ = c.request("POST", "/api/quit", body=b"{}", headers={"Content-Type": "application/json"})
+    check(status == 200, f"quit: {status}")
+    thread.join(timeout=5)
+    check(not thread.is_alive(), "the server kept running after Quit")
+    print(f"quit:        server stopped: {not thread.is_alive()}")
+
+
+def check_idle(root: Path) -> None:
+    """The double-click app's idle shutdown: heartbeats and running scans keep it up."""
+    httpd, app = ui.make_server(root)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    c = Client(app.port, app.token)
+    ui.watch_idle(app, 0.4, interval=0.05)
+    for _ in range(8):  # 0.8s of heartbeats, twice the timeout
+        c.request("GET", "/api/ping")
+        time.sleep(0.1)
+    check(thread.is_alive(), "the server stopped while the page was sending heartbeats")
+    busy = ui.Job(root, online=False, include_tests=False)  # state "running"
+    app.job = busy
+    time.sleep(0.8)
+    check(thread.is_alive(), "the server stopped while a scan was running")
+    busy.state = "done"
+    thread.join(timeout=3)
+    check(not thread.is_alive(), "the server did not stop once idle")
+    httpd.server_close()
+    print(f"idle:        kept alive by heartbeats and a running scan, stopped when idle: {not thread.is_alive()}")
+
+
+def check_launcher() -> None:
+    from karnak_scan import app as launcher
+
+    check(launcher._user_args(["-psn_0_12345"]) == [], "the macOS -psn_ argument was not ignored")
+    check(launcher._user_args(["code", "."]) == ["code", "."], "launcher dropped real arguments")
+    check('id="quit"' in ui._PAGE and "/api/ping" in ui._PAGE, "the page lacks the Quit button or heartbeat")
 
 
 def run_checks(c: Client, httpd, app: "ui.App", root: Path) -> None:

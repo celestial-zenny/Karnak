@@ -55,6 +55,25 @@ pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs 
 
 ## No terminal? Use the app
 
+**Download it.** Each [release](https://github.com/celestial-zenny/Karnak/releases) has a
+ready-to-run app; nothing else to install, not even Python:
+
+| System | Download | First launch |
+|--------|----------|--------------|
+| Windows | `Karnak-windows.exe` | Windows SmartScreen may warn about an unrecognised app: **More info → Run anyway**. A small window shows the link; closing it stops Karnak. |
+| macOS | `Karnak-macos.zip` | Unzip, then **right-click Karnak → Open → Open** the first time (macOS blocks apps from unidentified developers on a plain double-click). |
+| Linux | `Karnak-linux.tar.gz` | `tar xzf Karnak-linux.tar.gz && ./Karnak` |
+
+The warnings appear because the app is not yet code-signed, which needs a paid Apple
+Developer account and a Windows signing certificate. The builds are made in public by
+`.github/workflows/app.yml` from this repository's source.
+
+Double-click it and it opens in your browser at your home folder. **Quit** in the page
+stops it, and it also stops by itself 15 minutes after the page is closed. Given
+arguments, the same file is the full command line: `Karnak-windows.exe code . --html report.html`.
+
+**Or, with Python installed:**
+
 ```bash
 karnak ui
 ```

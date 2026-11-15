@@ -88,8 +88,18 @@ and gained 4 genuine hardcoded credentials. Smokes: 7 suites, pass on 3.9 and 3.
 - Corpus: real projects 120 -> 145, all genuine action-pinning findings; training apps
   213 -> 240.
 
-**Next:** a double-click package (PyInstaller via GitHub Actions) so non-technical users
-need no Python; then Phase 3 (publish as a GitHub Action and on PyPI). Remaining known noise on real projects is mostly
+**Double-click app (2026-11-15):** `karnak_scan/app.py` (no args: `ui` at home with a
+15-minute idle shutdown; with args: the full CLI), `packaging/karnak_app.py` (PyInstaller
+entry), `packaging/check_app.py` (stdlib smoke test of a built binary: version, bundled
+rules scan, double-click start/page/Quit/exit), `.github/workflows/app.yml` (Windows
+onefile .exe, macOS windowed .app zipped with ditto, Linux onefile tarred; each
+smoke-tested; tags v* publish a Release via `gh`; PRs touching packaging build too).
+`ui.py` gained `/api/quit`, `/api/ping`, a page heartbeat, `watch_idle`, and flushed
+startup output (the link was lost when stdout was a pipe). Unsigned: SmartScreen and
+Gatekeeper warnings are documented in the README. Linux build verified here (10 MB).
+
+**Next:** watch the first Windows/macOS builds; then Phase 3 (publish as a GitHub
+Action and on PyPI); code signing when there is a budget for it. Remaining known noise on real projects is mostly
 `mark_safe` and SQL string-building inside Django's own internals — review-worthy
 sinks for an auditor, so left alone.
 
