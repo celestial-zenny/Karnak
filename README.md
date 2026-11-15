@@ -171,10 +171,18 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
   force-added past `.gitignore` are caught, and warns about sensitive files that are not
   committed yet but not ignored either. `.env` findings name the variables, never values.
 
+- **`githist`** — secrets that were deleted from the code but are still in git history.
+  They look fixed, are in every clone, and are rarely rotated. The added lines of the
+  last `--history-depth` commits on every branch go through the same secret rules;
+  anything still in the code is left to `secrets`, so each key is reported once, at the
+  commit that introduced it.
+
+Both `artifacts` and `githist` run git with the repository's own hooks, diff drivers,
+textconv filters and fsmonitor disabled, so scanning an untrusted repository cannot
+execute code from its `.git/config`.
+
 **Not built yet:**
 
-- `githist` (secrets in git history, especially ones *deleted* before HEAD — they look
-  fixed, are still in the object store, and are rarely rotated)
 - `cicd` (GitHub Actions script injection, unpinned actions, Dockerfile issues)
 - `surface` (route extraction, unauthenticated state-changing endpoints)
 - `live/` (DNS, certificate transparency, TCP connect, TLS, HTTP headers). The CLI

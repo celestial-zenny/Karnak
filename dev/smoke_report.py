@@ -161,7 +161,10 @@ def run_pipeline(root: Path) -> Tuple[List[ModuleResult], ScanContext, Dict[str,
     smoke.build_fixture(root)
     files, walk_stats = collect(root, use_gitignore=True)
     ctx = ScanContext(config=Config(root=root), root=root, files=files, walk_stats=walk_stats)
-    results = run_code_modules(ctx, select_modules("code", None))
+    # githist is left out: this suite plants its own failed "githist" result below, and
+    # the real one would only add a skip for the temp dir not being a repository.
+    modules = [m for m in select_modules("code", None) if m.name != "githist"]
+    results = run_code_modules(ctx, modules)
     return results, ctx, walk_stats
 
 

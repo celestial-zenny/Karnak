@@ -598,7 +598,9 @@ def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -
     kept: List[Finding] = []
     hidden = 0
     for f in findings:
-        generic = f.rule_id.startswith(_GENERIC_SECRET_RULES)
+        # githist reports secret rules as history.<rule>; judge them by the same rule.
+        rule = "secret." + f.rule_id[len("history."):] if f.rule_id.startswith("history.") else f.rule_id
+        generic = rule.startswith(_GENERIC_SECRET_RULES)
         if f.path and (
             (is_test_context(f.path) and (generic or f.module in ("patterns", "artifacts")))
             or (generic and language_for(Path(f.path).name) in _PROSE_LANGUAGES)
