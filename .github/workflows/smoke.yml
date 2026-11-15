@@ -8,7 +8,9 @@ on:
 
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which has no Python 3.9 build, and 3.9 is the
+    # floor requires-python promises. Revisit if the floor is raised.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -47,3 +49,5 @@ jobs:
           # Scanning itself finds planted fixture credentials, so exit 1 is correct here.
           karnak code . --no-color --quiet --json report.json || test $? -eq 1
           python -c "import json; d=json.load(open('report.json')); assert d['findings'], 'no findings'; print(len(d['findings']), 'findings')"
+          karnak code . --no-color --quiet --no-fail --html report.html
+          grep -q "default-src 'none'" report.html

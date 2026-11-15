@@ -153,7 +153,7 @@
       "confidence": "medium",
       "languages": ["ruby"],
       "keywords": ["system(", "exec(", "%x", "`"],
-      "regex": "(?:system\\s*\\(?\\s*[\"'][^\"']*#\\{|`[^`]*#\\{|%x[\\(\\{\\[][^\\)\\}\\]]*#\\{|Open3\\.\\w+\\s*\\(\\s*[\"'][^\"']*#\\{)",
+      "regex": "(?:system\\s*\\(?\\s*[\"'][^\"'\\n]*#\\{|`[^`\\n]*#\\{|%x[\\(\\{\\[][^\\)\\}\\]\\n]*#\\{|Open3\\.\\w+\\s*\\(\\s*[\"'][^\"'\\n]*#\\{)",
       "cwe": "CWE-78",
       "tags": ["injection", "command-injection"],
       "remediation": "Pass arguments as separate values: system('git', 'clone', url). Ruby skips the shell entirely when given multiple arguments."

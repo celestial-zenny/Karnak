@@ -26,8 +26,12 @@ Exit: 0 if every assertion holds, 1 otherwise.
 
 from __future__ import annotations
 
+import base64
+import contextlib
 import gzip
+import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -317,6 +321,110 @@ class RecordedSleep:
 # --------------------------------------------------------------------------------------
 # HTTP checks
 # --------------------------------------------------------------------------------------
+
+
+PROXIED: List[Tuple[str, str, str]] = []  # (method, target, Proxy-Authorization)
+
+
+class ProxyHandler(BaseHTTPRequestHandler):
+    """Records what reaches it. Answers plain-HTTP requests itself; refuses CONNECT."""
+
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args: Any) -> None:  # noqa: D102
+        return
+
+    def _record(self) -> None:
+        PROXIED.append((self.command, self.path, self.headers.get("Proxy-Authorization") or ""))
+
+    def do_GET(self) -> None:  # noqa: N802
+        self._record()
+        body = b"answered by the proxy"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_CONNECT(self) -> None:  # noqa: N802
+        self._record()
+        self.send_response(403)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
+def check_proxy(server: Server) -> None:
+    proxy = QuietServer(("127.0.0.1", 0), ProxyHandler)
+    thread = threading.Thread(target=proxy.serve_forever, daemon=True)
+    thread.start()
+    host, port = proxy.server_address[0], proxy.server_address[1]
+    try:
+        # Plain HTTP goes to the proxy as an absolute URI; .invalid never resolves, so a
+        # 200 can only have come from the proxy.
+        client = HttpClient(Config(timeout=5.0, proxy=f"http://{host}:{port}"), retries=0)
+        try:
+            body = client.get("http://upstream.invalid/thing").body
+        except HttpError as exc:
+            body = f"{exc}".encode()
+        check(body == b"answered by the proxy", f"a --proxy request did not reach the proxy: {body!r}")
+        check(
+            ("GET", "http://upstream.invalid/thing", "") in PROXIED,
+            f"the proxy did not see an absolute-URI GET: {PROXIED}",
+        )
+
+        # Credentials in the proxy URL become Proxy-Authorization, including on the
+        # CONNECT that opens an HTTPS tunnel; the refusal must not echo the password.
+        PROXIED.clear()
+        authed = HttpClient(
+            Config(timeout=5.0, proxy=f"http://scanner:pr0xy-pw@{host}:{port}"), retries=0
+        )
+        expected_auth = "Basic " + base64.b64encode(b"scanner:pr0xy-pw").decode()
+        try:
+            authed.get("http://upstream.invalid/a")
+        except HttpError:
+            pass  # reported by the PROXIED check below
+        err = raises(
+            lambda: authed.get("https://upstream.invalid/b"),
+            HttpError,
+            "a refused CONNECT tunnel did not raise",
+        )
+        check(
+            ("GET", "http://upstream.invalid/a", expected_auth) in PROXIED,
+            "proxy credentials were not sent on a plain request",
+        )
+        check(
+            ("CONNECT", "upstream.invalid:443", expected_auth) in PROXIED,
+            f"HTTPS did not tunnel through the proxy with credentials: {PROXIED}",
+        )
+        check(err is None or "pr0xy-pw" not in str(err), "the proxy password leaked into an error")
+
+        # An ambient proxy setting is ignored when --proxy is not given.
+        PROXIED.clear()
+        saved = {k: os.environ.get(k) for k in ("http_proxy", "HTTP_PROXY")}
+        os.environ["http_proxy"] = os.environ["HTTP_PROXY"] = f"http://{host}:{port}"
+        try:
+            direct = HttpClient(Config(timeout=5.0), retries=0).get(server.url("/plain"))
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+        check(direct.body == b"hello from the smoke server", "the direct request went astray")
+        check(not PROXIED, "an ambient http_proxy was honoured without --proxy")
+
+        # The CLI refuses a proxy URL urllib would misread, without echoing its password.
+        from karnak_scan.cli import main as cli_main
+
+        err_out = io.StringIO()
+        with tempfile.TemporaryDirectory() as empty, contextlib.redirect_stderr(err_out):
+            code = cli_main(["code", empty, "--offline", "--quiet", "--proxy", "http://u:pr0xy-pw@nohost"])
+        check(code == 2, f"a proxy URL with no port exited {code}, not 2")
+        check("pr0xy-pw" not in err_out.getvalue(), "the CLI echoed the proxy password")
+    finally:
+        proxy.shutdown()
+        proxy.server_close()
+        thread.join(timeout=5)
 
 
 def check_http(server: Server) -> None:
@@ -868,6 +976,7 @@ def main() -> int:
     with Server() as server:
         print(f"server:      http://{server.host}:{server.port} (loopback only, no real network)")
         check_http(server)
+        check_proxy(server)
     with tempfile.TemporaryDirectory() as tmp:
         check_cache(Path(tmp))
 
@@ -881,7 +990,8 @@ def main() -> int:
         "PASS: gzip/deflate decoded, POST round trip, retries on 5xx/429 with jittered "
         "backoff, no retry on 4xx, Retry-After honoured, size cap enforced mid-read, "
         "non-http(s) and downgrade redirects refused, --offline blocked, per-host rate "
-        "limiting; cache round trip, TTL expiry, stale reads, namespacing, corruption "
+        "limiting, --proxy used with credentials and CONNECT while ambient proxies are "
+        "ignored; cache round trip, TTL expiry, stale reads, namespacing, corruption "
         "recovery and degradation, 8-thread concurrency, stats"
     )
     return 0

@@ -33,6 +33,7 @@ from .. import __version__
 from ..core.context import Config
 from ..core.engine import ModuleResult
 from ..core.finding import Confidence, Finding, Severity, sort_findings
+from ..core.redact import url_without_password
 from ..core.rules import Rule
 
 TOOL_NAME = "karnak"
@@ -61,6 +62,9 @@ CONFIDENCE_ORDER: Tuple[Confidence, ...] = (
 SAFE_EXTRA_KEYS = frozenset(
     {
         "masked",  # core.redact.mask() output - the only sanctioned form of a value
+        "scope",  # "file": the finding is about the whole file and has no line by design
+        "commit",  # githist: short commit id where a since-deleted secret was added
+        "commit_date",
         "occurrences",  # how many times the same credential appeared in the file
         "detection",  # "ast" | "regex" | "parsed"
         "jwt",  # claim metadata, filtered again below; never the token itself
@@ -401,6 +405,9 @@ class ReportPayload:
             "history_depth": config.history_depth,
             "max_findings_per_rule_per_file": config.max_findings_per_rule_per_file,
             "verify_secrets": config.verify_secrets,
+            "include_tests": config.include_tests,
+            "proxy": url_without_password(config.proxy) if config.proxy else None,
+            "ca_bundle": _safe_path(config.ca_bundle) if config.ca_bundle else None,
             "fail_on": config.fail_on.label if config.fail_on else None,
             "baseline": _safe_path(self.baseline_path) if self.baseline_path else None,
         }

@@ -18,6 +18,8 @@ Exit: 0 if every assertion holds, 1 otherwise.
 
 from __future__ import annotations
 
+import random
+import string
 import sys
 import tempfile
 from pathlib import Path
@@ -27,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from karnak_scan.core.context import Config, ScanContext  # noqa: E402
 from karnak_scan.core.engine import run_code_modules, select_modules  # noqa: E402
 from karnak_scan.core.rules import load_all_builtin  # noqa: E402
-from karnak_scan.core.walker import collect  # noqa: E402
+from karnak_scan.core.walker import collect, language_for  # noqa: E402
 import karnak_scan.modules  # noqa: E402,F401  - populates the module registry
 
 # Credentials below are the vendors' own published example values, chosen deliberately so
@@ -37,7 +39,22 @@ import karnak_scan.modules  # noqa: E402,F401  - populates the module registry
 # GitHub's push protection blocks the repository over a token that was never real.
 SLACK_TOKEN = "xoxb-123456789012-1234567890" + "123-AbCdEfGhIjKlMnOpQrStUvWx"
 
+# Private keys, built at runtime: the header is split so this source holds no PEM block
+# for push protection to object to, and the bodies are random, so nothing here is a key.
+# One is stored on a single line with \\n escapes, as HCL, JSON and JS strings hold them;
+# masking only the header there used to print the whole key body in the snippet.
+_PEM_HEADER = "-----BEGIN RSA " + "PRIVATE KEY-----"
+_rng = random.Random(7)
+KEY_BODIES = [
+    "".join(_rng.choice(string.ascii_letters + string.digits + "+/") for _ in range(64))
+    for _ in range(2)
+]
+
 FIXTURE = {
+    "infra/keys.tf": (
+        f'private_key = "{_PEM_HEADER}\\n{KEY_BODIES[0]}\\n{KEY_BODIES[0][::-1]}\\n-----END RSA KEY-----"\n'
+        f'other_key = "{_PEM_HEADER}\\n{KEY_BODIES[1]}\\n-----END RSA KEY-----"\n'
+    ),
     "config.py": f'''
 import os
 
@@ -45,6 +62,9 @@ AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
 GITHUB_TOKEN = "ghp_16C7e42F292c6912E7710c838347Ae178B4a"
 SLACK_BOT = "{SLACK_TOKEN}"
 DATABASE_URL = "postgres://admin:s3cr3tP4ssw0rd99@db.internal:5432/prod"
+# A password under 6 characters: string-search masking has to skip values that short.
+MONGO_URL = "mongodb://app:Qz7xp@mongo.internal:27017/app"
+db_password = "password"
 ''',
     # Every value here must be rejected by the heuristics. This is the half of the test
     # that decides whether anyone keeps the tool switched on.
@@ -68,6 +88,8 @@ EXPECTED_RULES = {
     "secret.github.personal-access-token",
     "secret.slack.token",
     "secret.db.connection-string",
+    # A weak password is still a hardcoded password; it must not pass as a placeholder.
+    "secret.generic.password",
 }
 
 
@@ -126,11 +148,28 @@ def main() -> int:
         if by_path.get("near_misses.py"):
             failures.append(f"{by_path['near_misses.py']} false positive(s) in near_misses.py")
 
+        # 5. dotenv files are classified, whatever their suffix
+        for name in (".env", ".env.local", ".env.production"):
+            if language_for(name) != "dotenv":
+                failures.append(f"{name} classified as {language_for(name)!r}, not dotenv")
+
+        # 6. two different keys in one file are two findings, and no key body is shown
+        key_hits = [
+            f for r in results for f in r.findings if f.rule_id == "secret.private-key.pem"
+        ]
+        if len(key_hits) != 2:
+            failures.append(f"expected 2 private-key findings in infra/keys.tf, got {len(key_hits)}")
+        for f in key_hits:
+            blob = f"{f.snippet or ''} {f.message} {f.extra}"
+            if any(body[:16] in blob for body in KEY_BODIES):
+                failures.append(f"private key material leaked: {f.snippet!r}")
+
         # 4. nothing was printed in full. Checked against the fixture's own literals.
         live_values = [
             "AKIAIOSFODNN7EXAMPLE",
             "ghp_16C7e42F292c6912E7710c838347Ae178B4a",
             "s3cr3tP4ssw0rd99",
+            ":Qz7xp@",
         ]
         for result in results:
             for f in result.findings:

@@ -1,0 +1,166 @@
+{
+ "DVWA": {
+  "artifact.database-file": 1,
+  "cicd.docker.runs-as-root": 1,
+  "cicd.gha.unpinned-action": 4,
+  "pattern.generic.trust-forwarded-header": 1,
+  "pattern.generic.weak-crypto-algorithm": 3,
+  "pattern.js.innerhtml-assignment": 3,
+  "pattern.php.command-execution": 8,
+  "pattern.php.eval-non-literal": 2,
+  "pattern.php.file-inclusion": 4,
+  "pattern.php.weak-password-hash": 16,
+  "secret.generic.high-entropy": 1,
+  "secret.generic.password": 6
+ },
+ "NodeGoat": {
+  "pattern.generic.cleartext-http-endpoint": 1,
+  "pattern.js.eval-non-literal": 3,
+  "pattern.js.open-redirect": 1,
+  "secret.generic.password": 1,
+  "secret.private-key.pem": 1
+ },
+ "Vulnerable-Flask-App": {
+  "artifact.database-file": 1,
+  "cicd.docker.runs-as-root": 1,
+  "pattern.generic.default-credentials": 1,
+  "pattern.generic.tls-verification-disabled": 1,
+  "pattern.js.document-write": 1,
+  "pattern.js.eval-non-literal": 3,
+  "pattern.js.innerhtml-assignment": 2,
+  "pattern.js.insecure-random-uuid": 1,
+  "pattern.python.jwt-signature-not-verified": 1,
+  "pattern.python.sql-injection": 1,
+  "pattern.python.weak-hash": 1,
+  "pattern.python.yaml-unsafe-load": 1,
+  "secret.generic.password": 1
+ },
+ "WebGoat": {
+  "cicd.docker.runs-as-root": 1,
+  "cicd.gha.unpinned-action": 9,
+  "pattern.generic.bind-all-interfaces": 1,
+  "pattern.generic.debug-enabled": 1,
+  "pattern.generic.default-credentials": 1,
+  "pattern.generic.security-todo": 1,
+  "pattern.java.deserialization": 4,
+  "pattern.java.insecure-random": 3,
+  "pattern.java.runtime-exec": 1,
+  "pattern.java.weak-digest": 1,
+  "pattern.java.xxe-unsafe-parser": 2,
+  "pattern.js.innerhtml-assignment": 17,
+  "pattern.js.postmessage-wildcard": 1,
+  "pattern.js.require-non-literal": 1,
+  "pattern.js.token-in-localstorage": 4,
+  "secret.generic.api-key": 1,
+  "secret.generic.high-entropy": 2,
+  "secret.generic.password": 6,
+  "secret.jwt": 3,
+  "secret.private-key.pem": 2
+ },
+ "django": {
+  "cicd.gha.unpinned-action": 1,
+  "pattern.generic.debug-enabled": 1,
+  "pattern.python.archive-extract-path-traversal": 3,
+  "pattern.python.assert-for-validation": 2,
+  "pattern.python.eval-exec-non-literal": 5,
+  "pattern.python.sql-injection": 17,
+  "pattern.python.subprocess-shell-true": 1,
+  "pattern.python.swallowed-exception": 4,
+  "pattern.python.timing-unsafe-comparison": 1,
+  "pattern.python.unsafe-deserialization": 7,
+  "pattern.python.weak-hash": 4,
+  "pattern.python.xml-parse-untrusted": 1,
+  "pattern.python.xss-mark-safe": 45
+ },
+ "express": {
+  "pattern.js.require-non-literal": 1
+ },
+ "fastapi": {
+  "pattern.generic.bind-all-interfaces": 1,
+  "pattern.python.timing-unsafe-comparison": 2,
+  "pattern.python.yaml-unsafe-load": 2,
+  "secret.generic.api-key": 4
+ },
+ "flask": {
+  "pattern.python.eval-exec-non-literal": 2,
+  "pattern.python.swallowed-exception": 1,
+  "pattern.python.weak-hash": 1,
+  "pattern.python.xss-mark-safe": 1
+ },
+ "gin": {
+  "cicd.gha.unpinned-action": 4,
+  "pattern.generic.trust-forwarded-header": 2,
+  "secret.private-key.pem": 1
+ },
+ "juice-shop": {
+  "artifact.backup-file": 3,
+  "artifact.password-database": 1,
+  "cicd.docker.unpinned-base": 1,
+  "cicd.gha.branch-pinned-action": 1,
+  "cicd.gha.unpinned-action": 2,
+  "pattern.generic.trust-forwarded-header": 5,
+  "pattern.iac.tf-open-ingress": 5,
+  "pattern.js.document-write": 1,
+  "pattern.js.eval-non-literal": 2,
+  "pattern.js.innerhtml-assignment": 1,
+  "pattern.js.jwt-decode-without-verify": 1,
+  "pattern.js.math-random-for-secret": 1,
+  "pattern.js.new-function": 1,
+  "pattern.js.sql-concatenation": 1,
+  "pattern.js.sql-template-literal": 12,
+  "pattern.js.token-in-localstorage": 5,
+  "pattern.js.vm-run-in-context": 3,
+  "secret.generic.high-entropy": 7,
+  "secret.generic.password": 11,
+  "secret.private-key.pem": 3
+ },
+ "nvm": {
+  "cicd.gha.branch-pinned-action": 5,
+  "cicd.gha.unpinned-action": 3
+ },
+ "railsgoat": {
+  "cicd.docker.runs-as-root": 2,
+  "cicd.gha.unpinned-action": 1,
+  "pattern.generic.debug-enabled": 3,
+  "pattern.generic.hardcoded-jwt-secret": 1,
+  "pattern.js.document-write": 1,
+  "pattern.js.eval-non-literal": 1,
+  "pattern.js.innerhtml-assignment": 1,
+  "pattern.ruby.command-interpolated": 1,
+  "pattern.ruby.marshal-load": 1,
+  "pattern.ruby.send-with-params": 1,
+  "pattern.ruby.sql-interpolation": 1,
+  "secret.generic.api-key": 1,
+  "secret.generic.password": 6
+ },
+ "requests": {
+  "pattern.generic.security-todo": 1,
+  "secret.private-key.pem": 4
+ },
+ "sinatra": {
+  "cicd.gha.unpinned-action": 3,
+  "pattern.ruby.command-interpolated": 3,
+  "pattern.ruby.eval-interpolated": 1,
+  "pattern.ruby.yaml-unsafe-load": 1
+ },
+ "spring-petclinic": {
+  "cicd.gha.unpinned-action": 2,
+  "pattern.generic.sql-grant-all": 1
+ },
+ "terraform-aws-vpc": {
+  "cicd.gha.unpinned-action": 7
+ },
+ "terragoat": {
+  "cicd.docker.runs-as-root": 1,
+  "cicd.gha.branch-pinned-action": 2,
+  "cicd.gha.unpinned-action": 1,
+  "pattern.iac.tf-encryption-disabled": 2,
+  "pattern.iac.tf-open-admin-port": 1,
+  "pattern.iac.tf-open-ingress": 3,
+  "pattern.iac.tf-public-bucket": 1,
+  "pattern.iac.tf-publicly-accessible-db": 1,
+  "secret.aws.access-key-id": 3,
+  "secret.aws.secret-access-key": 1,
+  "secret.generic.password": 1
+ }
+}

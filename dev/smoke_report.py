@@ -29,9 +29,11 @@ Exit: 0 if every assertion holds, 1 otherwise.
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 import time
@@ -51,6 +53,7 @@ from karnak_scan.core.rules import load_all_builtin  # noqa: E402
 from karnak_scan.core.walker import collect  # noqa: E402
 import karnak_scan.modules  # noqa: E402,F401  - populates the module registry
 from karnak_scan.report import ReportPayload, json_out, sarif, terminal  # noqa: E402
+from karnak_scan.report import html as html_report  # noqa: E402
 
 # Whether the optional `rich` extra is present. Both backends must work; only one of them
 # can be tested in any given environment, and CI deliberately runs a bare one.
@@ -158,7 +161,10 @@ def run_pipeline(root: Path) -> Tuple[List[ModuleResult], ScanContext, Dict[str,
     smoke.build_fixture(root)
     files, walk_stats = collect(root, use_gitignore=True)
     ctx = ScanContext(config=Config(root=root), root=root, files=files, walk_stats=walk_stats)
-    results = run_code_modules(ctx, select_modules("code", None))
+    # githist is left out: this suite plants its own failed "githist" result below, and
+    # the real one would only add a skip for the temp dir not being a repository.
+    modules = [m for m in select_modules("code", None) if m.name != "githist"]
+    results = run_code_modules(ctx, modules)
     return results, ctx, walk_stats
 
 
@@ -527,6 +533,60 @@ def check_shared_duration() -> None:
     check("0.07s" in text, "the terminal dropped the exclusive module's own timing")
 
 
+def check_html(payload: ReportPayload) -> None:
+    """Escaping, no network, coverage honesty, and grouping."""
+    # Scanned code is attacker-controlled text. Every field that can carry it gets a payload.
+    hostile = Finding(
+        rule_id="pattern.js.innerhtml-assignment",
+        title="innerHTML <img src=x onerror=alert(1)>",
+        severity=Severity.HIGH,
+        confidence=Confidence.MEDIUM,
+        message='Assigned at "><svg onload=alert(2)>',
+        path='web/"><script>alert(3)</script>.js',
+        line=7,
+        snippet="el.innerHTML = '<script>alert(4)</script>' + `</pre><iframe src=//evil>`",
+        module="patterns",
+        remediation="Use textContent. <b onmouseover=alert(5)>",
+        references=["javascript:alert(6)", "https://owasp.org/x?a=1&b=<2>"],
+        cwe="CWE-79\"><script>alert(7)</script>",
+        extra={"detection": "regex"},
+    )
+    twin = dataclasses.replace(hostile, path="web/other.js", line=9, snippet="b.innerHTML = x")
+    page = html_report.render(dataclasses.replace(payload, findings=list(payload.findings) + [hostile, twin]))
+    check_no_leak("html", page)
+
+    check(page.startswith("<!DOCTYPE html>"), "html: not a full document")
+    check("default-src 'none'" in page, "html: the Content-Security-Policy meta is missing")
+    tags = re.findall(r"<\s*([a-zA-Z]+)", page)
+    for bad in ("script", "img", "iframe", "svg", "link", "object", "embed"):
+        check(bad not in {t.lower() for t in tags}, f"html: a <{bad}> element reached the page")
+    check("onerror=" not in page.replace("onerror=alert(1)&gt;", ""), "html: an event handler escaped")
+    check('href="javascript:' not in page, "html: a javascript: reference became a link")
+    check("@import" not in page and "url(" not in page, "html: the stylesheet fetches something")
+    for match in re.finditer(r'(?:src|href)="([^"]*)"', page):
+        check(
+            match.group(1).startswith(("https://", "http://", "#")),
+            f"html: unexpected link target {match.group(1)!r}",
+        )
+    check("&lt;script&gt;alert(4)&lt;/script&gt;" in page, "html: the hostile snippet was not shown escaped")
+
+    # One issue card for the rule, listing both places.
+    card = page.split('id="pattern.js.innerhtml-assignment"', 1)
+    check(len(card) == 2, "html: no card for the hostile rule")
+    if len(card) == 2:
+        body = card[1].split("</article>", 1)[0]
+        check("2 places" in body and "web/other.js:9" in body, "html: repeated findings were not grouped")
+
+    # A skipped and a failed module must be stated above the findings.
+    top = page.split('<div class="tiles">', 1)[0]
+    check("Incomplete scan" in top and "githist failed" in top and "deps was skipped" in top,
+          "html: the incomplete scan is not flagged above the fold")
+    check("3 findings suppressed" in page, "html: suppressed findings are not counted")
+
+    clean = html_report.render(ReportPayload())
+    check("No issues found" in clean, "html: an empty payload does not say so")
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "app"
@@ -548,6 +608,7 @@ def main() -> int:
     check_shared_duration()
     data = check_json(payload)
     check_sarif(payload)
+    check_html(payload)
 
     print("terminal:    "
           + ("rendered via rich and via the forced fallback" if RICH_AVAILABLE
@@ -566,7 +627,8 @@ def main() -> int:
         for problem in failures:
             print(f"FAIL: {problem}")
         return 1
-    print("PASS: three renderers, no leaks, skips and errors visible, SARIF structurally valid")
+    print("PASS: four renderers, no leaks, skips and errors visible, SARIF structurally valid, "
+          "HTML escaped and self-contained")
     return 0
 
 

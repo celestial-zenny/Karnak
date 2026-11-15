@@ -56,6 +56,7 @@ from Crypto.Cipher import AES
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 ALLOWED_HOSTS = ["*"]
+DEBUG = True
 
 
 def run_user_code(payload, expr):
@@ -213,6 +214,21 @@ def home():
 
 
 DOCS_URL = "http://localhost:8000/docs"
+LISTEN_HOST = "::1"
+
+
+def cli(argv):
+    debug = True                     # a local flag, not a framework switch
+    return debug, argv
+
+
+def end_of_block(token, endtag, tokens):
+    # Lexer tokens, not secret tokens: neither comparison is timing-sensitive.
+    return token.ttype == tokens.Name or token.contents == endtag
+
+
+def trace_context(propagate, headers):
+    return propagate.extract(headers)   # OpenTelemetry, not an archive
 '''
 
 VULNERABLE_JS = '''
@@ -266,6 +282,29 @@ resource "aws_s3_bucket" "public" {
 # acl = "public-read" in a comment must not be reported
 '''
 
+# Docs and translation catalogs quote insecure settings in prose. Language-agnostic
+# pattern rules must leave them alone; the secrets module still reads these files.
+PROSE_MD = '''
+Turn on `DEBUG=True` locally, or pass `verify=False` if your proxy re-signs TLS.
+'''
+
+PROSE_PO = '''
+msgid "More information is available with DEBUG=True."
+msgstr "Plus d'informations sont disponibles avec DEBUG=True."
+'''
+
+# Backticks without interpolation, and backticks inside a message string, followed by an
+# unrelated `#{}` further down: none of it runs a command built from input.
+CLEAN_RB = '''
+authors = `git shortlog -sn`
+warn('set paths with `set :quiet_paths, []`') if paths.empty?
+greeting = "hello #{name}"
+'''
+
+VULNERABLE_RB = '''
+listing = `ls #{params[:dir]}`
+'''
+
 BROKEN_PY = '''
 def truncated(
     this file does not parse at all
@@ -277,6 +316,10 @@ FIXTURE = {
     "web/vulnerable.js": VULNERABLE_JS,
     "infra/main.tf": VULNERABLE_TF,
     "app/broken.py": BROKEN_PY,
+    "lib/clean.rb": CLEAN_RB,
+    "lib/vulnerable.rb": VULNERABLE_RB,
+    "docs/settings.md": PROSE_MD,
+    "locale/fr/LC_MESSAGES/django.po": PROSE_PO,
 }
 
 # Every AST check must be exercised by the fixture above. Derived from the check table on
@@ -295,6 +338,7 @@ EXPECTED_REGEX = {
     "pattern.generic.security-todo",
     "pattern.iac.tf-open-ingress",
     "pattern.iac.tf-public-bucket",
+    "pattern.ruby.command-interpolated",
 }
 
 SECRET_LITERAL = "s3cr3t-fallback-value"
@@ -439,12 +483,30 @@ def main() -> int:
             failures.append("reported a match inside a Terraform # comment")
 
         # 5. the false-positive guard
-        clean_hits = [f for f in findings if f.path == "app/clean.py"]
+        clean_hits = [f for f in findings if f.path in ("app/clean.py", "lib/clean.rb")]
         if clean_hits:
             failures.append(
                 "false positives in clean.py: "
                 + ", ".join(f"{f.rule_id}@{f.line}" for f in clean_hits)
             )
+
+        prose_hits = [f for f in findings if f.path.endswith((".md", ".po"))]
+        if prose_hits:
+            failures.append(
+                "pattern rules fired on prose: "
+                + ", ".join(f"{f.rule_id}@{f.path}" for f in prose_hits)
+            )
+
+        vuln_lines = FIXTURE["app/vulnerable.py"].lstrip("\n").splitlines()
+        settings_line = next(
+            i + 1 for i, line in enumerate(vuln_lines) if line.startswith("DEBUG = True")
+        )
+        if not any(
+            f.line == settings_line and f.rule_id == "pattern.python.debug-enabled"
+            for f in findings
+            if f.path == "app/vulnerable.py"
+        ):
+            failures.append("DEBUG = True at module level was not reported by the AST")
 
         # 6. AST supersedes regex on the same line + CWE. The generic TLS regex rule and
         #    the AST verify=False check both cover the `requests.get(url, verify=False)`
@@ -486,7 +548,8 @@ def main() -> int:
             print(f"FAIL: {problem}")
         return 1
     print(
-        "PASS: AST + regex both fire, cap applied, comments filtered, clean.py silent, "
+        "PASS: AST + regex both fire, cap applied, comments filtered, clean.py and prose "
+        "silent, "
         "AST supersedes regex, parse failure reported, no leaks"
     )
     return 0

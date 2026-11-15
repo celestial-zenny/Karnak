@@ -72,7 +72,8 @@ LANGUAGE_BY_EXT: Dict[str, str] = {
     ".json": "json", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml", ".ini": "ini",
     ".xml": "xml", ".properties": "properties", ".cfg": "ini", ".conf": "conf",
     ".tf": "terraform", ".tfvars": "terraform", ".hcl": "hcl",
-    ".env": "dotenv", ".md": "markdown", ".rst": "rst", ".txt": "text",
+    ".env": "dotenv", ".md": "markdown", ".rst": "rst", ".adoc": "asciidoc", ".txt": "text",
+    ".po": "gettext", ".pot": "gettext",
     ".dockerfile": "dockerfile", ".tpl": "template", ".j2": "jinja",
 }
 
@@ -106,6 +107,9 @@ def language_for(name: str) -> Optional[str]:
     # Dockerfile.prod, Dockerfile.dev, ...
     if lower.startswith("dockerfile"):
         return "dockerfile"
+    # .env, .env.local, .env.production: splitext(".env") has no extension at all.
+    if lower == ".env" or lower.startswith(".env."):
+        return "dotenv"
     ext = os.path.splitext(lower)[1]
     return LANGUAGE_BY_EXT.get(ext)
 

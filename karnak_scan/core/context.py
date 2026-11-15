@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+from .. import __version__
 from .finding import Confidence, Severity
 from .walker import DEFAULT_MAX_BYTES, ScanFile
 
@@ -54,6 +55,13 @@ class Config:
     # it to a third party, which is not a safe default for a tool that finds secrets.
     verify_secrets: bool = False
 
+    # Explicit only: an ambient HTTPS_PROXY is never picked up on its own, so a scan's
+    # traffic goes nowhere the user did not name. See core/http.py.
+    proxy: Optional[str] = None
+    # Extra CA certificates to trust on top of the system store, for an intercepting
+    # proxy. Verification itself is never switched off.
+    ca_bundle: Optional[Path] = None
+
     # --- live recon ------------------------------------------------------------------
     authorized: bool = False
     scope: List[str] = field(default_factory=list)
@@ -62,12 +70,15 @@ class Config:
     max_concurrency: int = 16
     rate_limit: float = 0.0  # seconds between requests to one host; 0 = no delay
     audit_log: Optional[Path] = None
-    user_agent: str = "karnak/0.1 (+security-assessment)"
+    user_agent: str = f"karnak/{__version__} (+security-assessment)"
     live_http_paths: bool = True  # probe for exposed well-known paths
     subdomain_discovery: bool = True
 
     # --- reporting -------------------------------------------------------------------
     baseline: Optional[Path] = None
+    # Code patterns and generic secrets in test/fixture/doc paths are hidden (and
+    # counted) unless this is set. See cli._hide_test_code.
+    include_tests: bool = False
     fail_on: Optional[Severity] = Severity.HIGH
     no_color: bool = False
     verbose: bool = False

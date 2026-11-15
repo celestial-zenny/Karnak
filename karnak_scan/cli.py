@@ -27,8 +27,10 @@ from __future__ import annotations
 
 import argparse
 import os
+import ssl
 import sys
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -36,9 +38,12 @@ from . import __version__
 from .core.context import AuditLog, Config, LiveContext, ScanContext, ScopeGuard
 from .core.engine import ModuleResult, REGISTRY, run_code_modules, run_live_modules, select_modules
 from .core.finding import Confidence, Finding, Severity, dedupe
+from .core.heuristics import is_test_context
+from .core.redact import url_without_password
 from .core.rules import RuleError, load_all_builtin, load_pack
-from .core.walker import DEFAULT_MAX_BYTES, collect
+from .core.walker import DEFAULT_MAX_BYTES, collect, language_for
 from .report import ReportPayload, json_out, sarif, terminal
+from .report import html as html_report
 
 # Importing the modules package is what populates the registry, via @register side
 # effects. Without this the CLI would run a scan with zero modules and cheerfully
@@ -122,6 +127,11 @@ def _add_output_flags(parser: argparse.ArgumentParser) -> None:
     group = parser.add_argument_group("output")
     group.add_argument("--json", metavar="PATH", help="write a JSON report to PATH ('-' for stdout)")
     group.add_argument("--sarif", metavar="PATH", help="write a SARIF 2.1.0 report to PATH")
+    group.add_argument(
+        "--html",
+        metavar="PATH",
+        help="write a self-contained HTML report to PATH, for a client or a non-technical reader",
+    )
     group.add_argument("--quiet", action="store_true", help="suppress the terminal report")
     group.add_argument("--no-color", action="store_true", help="never emit ANSI colour")
     group.add_argument("-v", "--verbose", action="store_true", help="show every finding and detail")
@@ -204,6 +214,19 @@ def _add_scan_flags(parser: argparse.ArgumentParser) -> None:
         help="validate found credentials against their provider. This TRANSMITS the "
              "credential to a third party; off by default for that reason.",
     )
+    group.add_argument(
+        "--proxy",
+        metavar="URL",
+        help="send network traffic through this HTTP proxy, e.g. Burp at "
+             "http://127.0.0.1:8080, or \"$HTTPS_PROXY\" in CI. The environment's proxy "
+             "settings are never used unless passed here.",
+    )
+    group.add_argument(
+        "--ca-bundle",
+        metavar="PATH",
+        help="extra CA certificates (PEM) to trust, e.g. an intercepting proxy's. Added "
+             "to the system store; certificate verification stays on.",
+    )
 
     group = parser.add_argument_group("suppression")
     group.add_argument("--baseline", metavar="PATH", help="suppress findings recorded in PATH")
@@ -211,6 +234,12 @@ def _add_scan_flags(parser: argparse.ArgumentParser) -> None:
         "--no-inline-suppression",
         action="store_true",
         help="ignore '# karnak:ignore' comments",
+    )
+    group.add_argument(
+        "--include-tests",
+        action="store_true",
+        help="report code patterns and generic secrets found in tests, fixtures, docs "
+             "and examples (hidden by default, and always counted)",
     )
 
 
@@ -249,6 +278,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    web = subs.add_parser("web", help="run the hosted scanner website (public GitHub repositories)")
+    web.add_argument("--host", default="127.0.0.1",
+                     help="address to listen on (default 127.0.0.1; use 0.0.0.0 in a container)")
+    web.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")),
+                     help="port (default: $PORT or 8080)")
+
+    ui = subs.add_parser("ui", help="open the scanner in your web browser (no terminal needed after this)")
+    ui.add_argument("folder", nargs="?", help="folder the picker starts in (default: current folder)")
+    ui.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")
+    ui.add_argument("--no-browser", action="store_true", help="print the link instead of opening it")
 
     code = subs.add_parser("code", help="scan a codebase on disk")
     code.add_argument("path", nargs="?", default=".", help="directory or file (default: .)")
@@ -294,6 +334,36 @@ def build_parser() -> argparse.ArgumentParser:
 # --------------------------------------------------------------------------------------
 
 
+def _check_proxy(url: Optional[str]) -> Optional[str]:
+    """Refuse a proxy URL urllib would misread, before any module runs."""
+    if not url:
+        return None
+    parts = urllib.parse.urlsplit(url)
+    try:
+        port = parts.port
+    except ValueError:
+        port = None
+    if parts.scheme not in ("http", "https") or not parts.hostname or port is None:
+        raise CliError(
+            f"--proxy needs a URL like http://127.0.0.1:8080, got "
+            f"{url_without_password(url)!r}"
+        )
+    return url
+
+
+def _check_ca_bundle(path: Optional[str]) -> Optional[Path]:
+    if not path:
+        return None
+    bundle = Path(path).expanduser()
+    if not bundle.is_file():
+        raise CliError(f"--ca-bundle {path}: no such file")
+    try:
+        ssl.create_default_context().load_verify_locations(cafile=str(bundle))
+    except (ssl.SSLError, OSError) as exc:
+        raise CliError(f"--ca-bundle {path}: not a usable PEM certificate file ({exc})") from exc
+    return bundle
+
+
 def config_from_args(args: argparse.Namespace, root: Path) -> Config:
     """Translate parsed flags into a `Config`.
 
@@ -334,6 +404,9 @@ def config_from_args(args: argparse.Namespace, root: Path) -> Config:
         live_http_paths=not getattr(args, "no_http_paths", False),
         subdomain_discovery=not getattr(args, "no_subdomain_discovery", False),
         baseline=Path(args.baseline) if getattr(args, "baseline", None) else None,
+        include_tests=getattr(args, "include_tests", False),
+        proxy=_check_proxy(getattr(args, "proxy", None)),
+        ca_bundle=_check_ca_bundle(getattr(args, "ca_bundle", None)),
         fail_on=fail_on,
         no_color=getattr(args, "no_color", False),
         verbose=getattr(args, "verbose", False),
@@ -394,6 +467,7 @@ def run_code_scan(
     root: Path,
     *,
     stderr: Any,
+    progress: Optional[Callable[[str], None]] = None,
 ) -> Tuple[List[ModuleResult], ScanContext, Dict[str, int]]:
     files, walk_stats = _walk(config, root)
     ctx = ScanContext(config=config, root=root, files=files, walk_stats=walk_stats)
@@ -413,7 +487,7 @@ def run_code_scan(
             f"--module selected nothing runnable in the code phase. "
             f"Available: {', '.join(sorted(REGISTRY))}"
         )
-    results = run_code_modules(ctx, selected, progress=_progress(config, stderr))
+    results = run_code_modules(ctx, selected, progress=progress or _progress(config, stderr))
     return results, ctx, walk_stats
 
 
@@ -504,6 +578,49 @@ def _host_only(target: str) -> str:
 # Suppression
 # --------------------------------------------------------------------------------------
 
+# Secret rules with no vendor-issued format to anchor them. In test code these match
+# `password="hunter2"` and fixture JWTs, not credentials. A vendor-format token (AKIA...,
+# ghp_..., xoxb-...) or a private key in a test file is kept: those leak for real.
+_GENERIC_SECRET_RULES = (
+    "secret.generic.",
+    "secret.jwt",
+    "secret.url.basic-auth",
+    "secret.db.connection-string",
+)
+# Prose, where `https://user:pass@proxy` is an example. Pattern rules already skip it.
+_PROSE_LANGUAGES = frozenset({"markdown", "rst", "asciidoc"})
+
+
+def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -> List[Finding]:
+    """Drop code-pattern and generic-secret findings in test, fixture, doc and example paths,
+    and generic secrets in prose files (READMEs, changelogs).
+
+    On real projects most findings land there (on the dev/corpus.py set, 331 of 468), and
+    almost none of them are reachable by an attacker. They are counted in a note rather
+    than dropped in silence, and `--include-tests` brings them back.
+    """
+    if config.include_tests:
+        return findings
+    kept: List[Finding] = []
+    hidden = 0
+    for f in findings:
+        # githist reports secret rules as history.<rule>; judge them by the same rule.
+        rule = "secret." + f.rule_id[len("history."):] if f.rule_id.startswith("history.") else f.rule_id
+        generic = rule.startswith(_GENERIC_SECRET_RULES)
+        if f.path and (
+            (is_test_context(f.path) and (generic or f.module in ("patterns", "artifacts", "cicd")))
+            or (generic and language_for(Path(f.path).name) in _PROSE_LANGUAGES)
+        ):
+            hidden += 1
+            continue
+        kept.append(f)
+    if hidden:
+        notes.append(
+            f"{hidden} finding(s) in tests, fixtures, docs or examples were hidden "
+            f"(code patterns and generic secrets); --include-tests shows them"
+        )
+    return kept
+
 
 def _apply_suppressions(
     findings: List[Finding],
@@ -513,13 +630,15 @@ def _apply_suppressions(
     *,
     inline: bool,
 ) -> Tuple[List[Finding], int]:
-    """Filter findings through the baseline and inline comments.
+    """Filter findings through test-code hiding, the baseline and inline comments.
 
-    Returns the survivors and how many were suppressed. A failure to *load* a baseline is
+    Returns the survivors and how many the baseline and inline comments suppressed; the
+    test-code count goes into `notes` instead. A failure to *load* a baseline is
     fatal (the user asked for it explicitly and a silently ignored baseline means CI
     passes on findings it should have shown); a failure to check one file is not, because
     `core.suppress` is specified to fail closed and keep the finding.
     """
+    findings = _hide_test_code(findings, config, notes)
     suppress = _suppress_module()
     if suppress is None:
         if config.baseline is not None:
@@ -581,6 +700,9 @@ def emit(
     sarif_path = getattr(args, "sarif", None)
     if sarif_path:
         _write(sarif_path, sarif.render(payload), label="SARIF", stdout=stdout, stderr=stderr)
+    html_path = getattr(args, "html", None)
+    if html_path:
+        _write(html_path, html_report.render(payload), label="HTML", stdout=stdout, stderr=stderr)
 
     if getattr(args, "quiet", False):
         return
@@ -609,22 +731,25 @@ def _exit_code(payload: ReportPayload, config: Config) -> int:
 # --------------------------------------------------------------------------------------
 
 
-def cmd_code(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
-    root = _resolve_root(args.path)
-    config = config_from_args(args, root)
+def code_payload(
+    config: Config,
+    root: Path,
+    *,
+    inline: bool = True,
+    stderr: Any = None,
+    progress: Optional[Callable[[str], None]] = None,
+) -> ReportPayload:
+    """Scan `root` and assemble the report: everything `karnak code` does but render.
+
+    Shared by the CLI and the local web UI, so a scan started from either is the same
+    scan, with the same suppression and test-code hiding.
+    """
     started = time.time()
-
-    results, ctx, walk_stats = run_code_scan(config, root, stderr=stderr)
+    results, ctx, walk_stats = run_code_scan(config, root, stderr=stderr, progress=progress)
     findings = dedupe([f for result in results for f in result.findings])
-    kept, suppressed = _apply_suppressions(
-        findings,
-        config,
-        root,
-        ctx.notes,
-        inline=not getattr(args, "no_inline_suppression", False),
-    )
+    kept, suppressed = _apply_suppressions(findings, config, root, ctx.notes, inline=inline)
 
-    payload = ReportPayload.from_scan(
+    return ReportPayload.from_scan(
         module_results=results,
         config=config,
         command="code",
@@ -639,6 +764,17 @@ def cmd_code(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
         suppressed_count=suppressed,
         baseline_path=config.baseline,
         terminal_limit_per_rule=0 if config.verbose else 10,
+    )
+
+
+def cmd_code(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
+    root = _resolve_root(args.path)
+    config = config_from_args(args, root)
+    payload = code_payload(
+        config,
+        root,
+        inline=not getattr(args, "no_inline_suppression", False),
+        stderr=stderr,
     )
     emit(payload, args, stdout=stdout, stderr=stderr)
     return _exit_code(payload, config)
@@ -840,8 +976,31 @@ def cmd_baseline(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
 # Entry point
 # --------------------------------------------------------------------------------------
 
+def cmd_web(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
+    from .web.server import serve as serve_web
+
+    try:
+        return serve_web(args.host, args.port, stream=stdout)
+    except OSError as exc:
+        raise CliError(f"cannot listen on {args.host}:{args.port}: {exc}") from exc
+
+
+def cmd_ui(args: argparse.Namespace, stdout: Any, stderr: Any) -> int:
+    from .ui import serve
+
+    start = _resolve_root(args.folder) if args.folder else Path.cwd()
+    if not start.is_dir():
+        start = start.parent
+    try:
+        return serve(start, port=args.port, open_browser=not args.no_browser, stream=stdout)
+    except OSError as exc:
+        raise CliError(f"cannot start the web UI on port {args.port}: {exc}") from exc
+
+
 _COMMANDS: Dict[str, Callable[[argparse.Namespace, Any, Any], int]] = {
     "code": cmd_code,
+    "ui": cmd_ui,
+    "web": cmd_web,
     "live": cmd_live,
     "full": cmd_full,
     "rules": cmd_rules,

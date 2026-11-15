@@ -59,6 +59,7 @@ from ..core.context import ScanContext
 from ..core.engine import ScanModule, register
 from ..core.finding import Confidence, Finding, Severity
 from ..core.http import HttpClient, HttpError
+from ..core.redact import url_without_password
 from ..core.walker import DEFAULT_EXCLUDE_DIRS
 
 # --------------------------------------------------------------------------------------
@@ -1714,8 +1715,13 @@ class DepsModule(ScanModule):
             )
             return []
 
+        via = (
+            f" through the proxy {url_without_password(ctx.config.proxy)}"
+            if ctx.config.proxy
+            else ""
+        )
         ctx.note(
-            f"deps: sent {len(grouped)} package name/version pair(s) to api.osv.dev "
+            f"deps: sent {len(grouped)} package name/version pair(s) to api.osv.dev{via} "
             f"(use --offline to skip all dependency lookups)"
         )
 

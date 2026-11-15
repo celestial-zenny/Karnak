@@ -2,14 +2,18 @@
 
 
 Security reconnaissance for codebases. Finds hardcoded credentials, dangerous code
-patterns, and known-vulnerable dependencies, then reports them to your terminal, to
-JSON, or to SARIF for GitHub code scanning.
+patterns, known-vulnerable dependencies, files that should never have been committed,
+secrets deleted from the code but still in git history, and risky CI/CD setups. It
+reports them to your terminal, to JSON, to SARIF for GitHub code scanning, or to a
+plain-English HTML report you can hand to a client. Prefer not to use a terminal?
+`karnak ui` runs it as a page in your browser.
 
 Runs on the Python standard library alone. No install of anything else required.
 
-> **Status: alpha, and honest about it.** The codebase scanner works end to end and is
-> what you should try. The live-probing phase is gated, refuses to run, and has no
-> modules behind it yet. See [What works today](#what-works-today) before you judge it.
+> **Status: alpha (0.2.0), and honest about it.** The codebase scanner works end to end
+> and is what you should try. The live-probing phase is gated, refuses to run, and has
+> no modules behind it yet. See [What works today](#what-works-today) and the
+> [roadmap](#roadmap) before you judge it.
 
 ```
 $ karnak code .
@@ -51,12 +55,71 @@ pip install '.[pretty]'   # rich tables instead of the plain ANSI renderer
 pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs are JSON)
 ```
 
+## No terminal? Use the app
+
+**Download it.** Each [release](https://github.com/celestial-zenny/Karnak/releases) has a
+ready-to-run app; nothing else to install, not even Python. (The first release, v0.2.0,
+has not been published yet; until it is, use `karnak ui` below.)
+
+| System | Download | First launch |
+|--------|----------|--------------|
+| Windows | `Karnak-windows.exe` | Windows SmartScreen may warn about an unrecognised app: **More info → Run anyway**. A small window shows the link; closing it stops Karnak. |
+| macOS | `Karnak-macos.zip` | Unzip, then **right-click Karnak → Open → Open** the first time (macOS blocks apps from unidentified developers on a plain double-click). |
+| Linux | `Karnak-linux.tar.gz` | `tar xzf Karnak-linux.tar.gz && ./Karnak` |
+
+The warnings appear because the app is not yet code-signed, which needs a paid Apple
+Developer account and a Windows signing certificate. The builds are made in public by
+`.github/workflows/app.yml` from this repository's source.
+
+Double-click it and it opens in your browser at your home folder. **Quit** in the page
+stops it, and it also stops by itself 15 minutes after the page is closed. Given
+arguments, the same file is the full command line: `Karnak-windows.exe code . --html report.html`.
+
+**Or, with Python installed:**
+
+```bash
+karnak ui
+```
+
+This opens Karnak in your web browser. Pick a project folder, press **Scan**, and
+read the results as plain-English cards, each with how to fix it. **Download report**
+saves the same page as a single HTML file you can email or print to PDF.
+
+Everything runs on your computer: the app only accepts connections from this machine,
+and your code is never uploaded. The one thing sent anywhere is the optional dependency
+check, which sends package names and versions (not code) to OSV.dev; untick it to skip.
+
+## Online scanner (`karnak web`)
+
+A website where anyone can paste a **public** GitHub repository and get the same report
+in the browser, with downloads. It is not hosted anywhere yet; you can run it yourself.
+It is built for strangers to use:
+
+- Only `github.com/owner/repo` is accepted; the clone URL is rebuilt from those two
+  names and git is restricted to https, so no input can reach another host or the disk.
+- Per-client hourly quota, a worker pool and queue limit, a clone timeout and size cap.
+- The clone is deleted as soon as the scan ends; reports live in memory for an hour.
+- No cookies or accounts; strict CSP with per-response script nonces.
+
+Run it locally with `karnak web`, or deploy the included container:
+
+```bash
+fly launch --copy-config --no-deploy   # once: pick a unique app name in fly.toml
+fly deploy
+```
+
+Settings are environment variables: `KARNAK_WORKERS`, `KARNAK_SCANS_PER_HOUR`,
+`KARNAK_MAX_REPO_MB`, `KARNAK_CLONE_DEPTH`, `KARNAK_CLIENT_IP_HEADER` (set to the header
+your proxy puts the real client address in, e.g. `Fly-Client-IP`; never trust it
+otherwise), `KARNAK_HSTS=1` behind TLS.
+
 ## Usage
 
 ```bash
 karnak code .                        # scan the current directory
 karnak code . --json report.json     # machine-readable report
 karnak code . --sarif recon.sarif    # upload to GitHub code scanning
+karnak code . --html report.html     # a self-contained report for a client or a manager
 karnak code . -v                     # show every finding, not just a summary
 karnak rules --search sql            # what does it actually look for?
 ```
@@ -71,6 +134,33 @@ Exit codes are built for CI:
 
 `2` outranks `1` on purpose. An incomplete scan must never report "found things" as if
 the scan were whole.
+
+### Proxies: Burp, client networks, corporate CI
+
+Network traffic (today, only OSV.dev lookups for `deps`) goes direct unless you name a
+proxy. An ambient `HTTPS_PROXY` is deliberately ignored, so a scan never sends data
+somewhere you did not choose.
+
+```bash
+karnak code . --proxy http://127.0.0.1:8080 --ca-bundle burp-ca.pem   # through Burp
+karnak code . --proxy "$HTTPS_PROXY"                                  # corporate CI
+```
+
+`--ca-bundle` *adds* a CA to the system trust store, for an intercepting proxy.
+Certificate verification is never switched off. Proxy passwords are masked in every
+report and error.
+
+### Tests, fixtures, docs and examples
+
+Code patterns and generic secrets (`password = "..."`, JWTs, `user:pass@` URLs) found in
+test, fixture, doc and example paths are **hidden by default and always counted**: the
+report says how many, and `--include-tests` shows them. Vendor-format credentials
+(`AKIA...`, `ghp_...`, `xoxb-...`) and private keys are reported wherever they are,
+because real ones leak through test files constantly.
+
+Test paths are recognised by name (`tests/`, `spec/`, `fixtures/`, `docs/`, `examples/`,
+`test_*.py`, `*.spec.ts`, ...). A production file that happens to be named like a test is
+hidden too; on an assessment where that matters, pass `--include-tests`.
 
 ### Adopting it on a codebase that already has findings
 
@@ -113,23 +203,63 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
   rules** across generic, JavaScript, IaC, scripting, and compiled-language packs.
 - **`deps`** — dependency manifests resolved against [OSV.dev](https://osv.dev)
   advisories, with an on-disk cache. `--offline` skips it *with a recorded reason*
-  rather than silently passing.
-- **Reporting** — terminal, JSON, and SARIF 2.1.0 (with `security-severity`,
-  `partialFingerprints`, and `executionSuccessful`, which is what GitHub actually reads).
+  rather than silently passing. `--proxy` routes it through Burp or a corporate proxy.
+- **Reporting** — terminal, JSON, SARIF 2.1.0 (with `security-severity`,
+  `partialFingerprints`, and `executionSuccessful`, which is what GitHub actually reads),
+  and HTML: one self-contained file with a plain-English verdict, repeated findings
+  grouped into one issue, and the fix beside each. It makes no network requests and
+  forbids scripts, so it is safe to open on an air-gapped machine or send to a client.
+- **`karnak ui`** — the same scan and report in a local browser page, for people who do
+  not use a terminal. Loopback only, token-protected, nothing uploaded.
+- **Double-click app** — `karnak ui` packaged for Windows, macOS and Linux, built and
+  smoke-tested in CI. No Python needed.
+- **`karnak web`** — a self-hostable scanner site for public GitHub repositories.
 - **Baselines and inline suppression.**
+- **`artifacts`** — files that should never be committed: `.env`, private keys and
+  keystores, Terraform state, `.npmrc`/`.pypirc`/`.netrc`/`.git-credentials` with
+  credentials, shell histories, database dumps, backups. Uses `git ls-files`, so files
+  force-added past `.gitignore` are caught, and warns about sensitive files that are not
+  committed yet but not ignored either. `.env` findings name the variables, never values.
+- **`githist`** — secrets that were deleted from the code but are still in git history.
+  They look fixed, are in every clone, and are rarely rotated. The added lines of the
+  last `--history-depth` commits on every branch go through the same secret rules;
+  anything still in the code is left to `secrets`, so each key is reported once, at the
+  commit that introduced it.
+- **`cicd`** — GitHub Actions workflows: untrusted event text (issue titles, PR
+  branch names, comment bodies) pasted into `run:` or `script:` bodies, critical on
+  privileged triggers; `pull_request_target` workflows that check out the PR's code;
+  third-party actions on a tag or branch instead of a commit (one finding per action);
+  `write-all` tokens; re-enabled unsafe commands. Dockerfiles: final stage running as
+  root, unpinned base images, secrets in `ENV`/`ARG` (masked), `ADD` of a URL without a
+  checksum.
+
+`artifacts` and `githist` run git with the repository's own hooks, diff drivers,
+textconv filters and fsmonitor disabled, so scanning an untrusted repository cannot
+execute code from its `.git/config`.
 
 **Not built yet:**
 
-- `artifacts` (committed `.env`, `.pem`, `id_rsa`, `.npmrc` tokens, gitignore coverage)
-- `githist` (secrets in git history, especially ones *deleted* before HEAD — they look
-  fixed, are still in the object store, and are rarely rotated)
-- `cicd` (GitHub Actions script injection, unpinned actions, Dockerfile issues)
 - `surface` (route extraction, unauthenticated state-changing endpoints)
 - `live/` (DNS, certificate transparency, TCP connect, TLS, HTTP headers). The CLI
   surface exists and the authorization gate is implemented and tested, but there are no
   probe modules behind it. `karnak live` will refuse to do anything useful.
-- Test fixtures. The false-positive suite is the next real milestone, and until it lands
-  **expect some noise.** Current smoke coverage: 6 suites, all passing.
+- A committed clean-code fixture. Noise is measured instead by `dev/corpus.py` (below);
+  **expect some noise** while it comes down. Current smoke coverage: 12 suites, all passing.
+
+## Roadmap
+
+Karnak is aimed at pentesters and security consultants first; a paid scan service for
+AI-built apps comes later.
+
+| Phase | What | State |
+|-------|------|-------|
+| 1. Trust | Noise brought down on real code (`dev/corpus.py`), missed secrets fixed, `--proxy` / `--ca-bundle` | **Done** |
+| 2. Checks and deliverables | `artifacts`, `githist`, `cicd`; HTML report; `karnak ui`; double-click app; `karnak web` | **Mostly done.** Left: restyle the `karnak ui` page and HTML report header in the new "Fault line" look; the `surface` module |
+| 3. Free release | Tag and publish v0.2.0 with the apps; a GitHub Action; a PyPI package | Next |
+| 4. Paid product | Hosted scanning service | Later |
+
+The gated `live/` probes (DNS, certificate transparency, TCP connect, TLS, HTTP headers)
+are planned too. The bundled stdlib DNS resolver is the largest single piece left.
 
 ## Design invariants
 
@@ -159,6 +289,19 @@ including when a metadata IP is passed in `--scope` explicitly. Every host and p
 touched can be appended to an `--audit-log`.
 
 Only scan things you own or have written permission to test.
+
+## Measuring noise
+
+`dev/corpus.py` scans 17 pinned public repositories, ten ordinary projects (Django, Flask,
+Express, Gin, ...) and seven deliberately vulnerable training apps (Juice Shop, WebGoat,
+DVWA, ...), and diffs per-rule counts against `dev/corpus_baseline.json`. Findings on the
+ordinary projects are nearly all noise, so a rise there fails the run; a fall on a
+training app is flagged for explanation as possible lost recall.
+
+```bash
+python3 dev/corpus.py --top 15        # first run fetches each repo at its pinned commit
+python3 dev/corpus.py --rule mark-safe   # every hit for one rule, to judge it by eye
+```
 
 ## Feedback
 

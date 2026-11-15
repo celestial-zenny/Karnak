@@ -1,4 +1,4 @@
-# Code Recon — resume notes
+# Karnak — resume notes
 
 > **Renamed 2026-11-14: Code Recon is now Karnak.** Package `codereconwork` -> `karnak_scan`,
 > CLI `recon` -> `karnak`, PyPI name `karnak-scan`, inline token `coderecon:ignore` ->
@@ -6,16 +6,130 @@
 > this line is history and uses the old names.
 
 
-**Status: THE VERTICAL SLICE IS RUNNABLE. `recon code .` works end to end over both
-file-scan modules and all 157 rules + 26 AST checks, with terminal/JSON/SARIF output,
-baselines, and inline suppression. Exit codes wired (0/1/2). Live phase is gated and
-refuses correctly, but has no modules yet.**
+## Current state (2026-11-15) — read this first
 
-**Paths changed 2026-08-23: the project is now `~/codereconwork` and the Python package
-is `codereconwork` (was `~/code-recon` / `coderecon`). Imports are `from
-codereconwork.core...`.**
+**Version 0.2.0. All work since the rename is on branch `ccr-411742fd-712r8i`
+(PR #3, open, not merged); `main` is behind it.** Modules working: `secrets`,
+`patterns`, `deps`, `artifacts`, `githist`, `cicd`. Outputs: terminal, JSON, SARIF,
+HTML. Front ends: CLI, `karnak ui`, double-click app, `karnak web`. 12 smoke suites
+pass (`for s in dev/smoke*.py; do python3 $s; done`). No GitHub release published yet.
+The plan file `~/.claude/plans/lovely-cooking-unicorn.md` lives on the owner's machine,
+not in cloud sessions; the phases are summarised under "Roadmap" in README.md.
 
-Plan file: `~/.claude/plans/lovely-cooking-unicorn.md`
+**Next, in order:**
+1. Owner: mark GitGuardian incident 40040398 as a false positive, merge PR #3, then
+   tag `v0.2.0` (the app workflow publishes the Release).
+2. Restyle `karnak ui` and the HTML report header in the "Fault line" brand (`web/brand.py`).
+3. Phase 3: GitHub Action wrapper and PyPI package (`karnak-scan`).
+4. `surface` module (routes, unauthenticated state-changing endpoints).
+5. `live/` probes behind the existing gate; the stdlib DNS resolver is the big one.
+
+Session notes below are history, newest first, and older ones use the old names.
+
+## Session 5 (2026-11-13) — direction chosen, noise brought down, proxy support
+
+**Direction (the owner's call): a tool for pentesters and security consultants first;
+a paid scan service for AI-built apps later.** Order of work agreed: Phase 1 trust
+(noise, proxy), Phase 2 checks + a client-ready report, Phase 3 free release (GitHub
+Action, PyPI), Phase 4 paid product.
+
+Done this session, all with smoke cases that fail without the change:
+- **`dev/corpus.py` + `dev/corpus.json` + `dev/corpus_baseline.json`** — scans 17
+  pinned public repos (10 real projects, 7 training apps) and diffs per-rule counts.
+  Rise on a real project = exit 1. This replaces the planned `fixtures/clean_app/`
+  as the noise measure. Run it before and after any heuristic change.
+- **Test-code hiding** (`cli._hide_test_code`, `--include-tests`, `dev/smoke_noise.py`):
+  pattern and generic-secret findings in test/fixture/doc/example paths, and generic
+  secrets in Markdown/reST, are hidden and counted in a note. Vendor-format keys and
+  private keys are never hidden.
+- **Rule fixes**: prose files skipped by language-less rules; `::1` no longer
+  "all interfaces"; Ruby backtick regex no longer spans lines; security-todo markers
+  BUG/WARNING/NOTE case-sensitive; timing check judges the name's leaf and treats
+  CamelCase members as sentinels; `.extract()` only on archives; generic
+  debug-enabled skips Python/HTML/text (new `Rule.not_languages`) and the AST now
+  reports `DEBUG = True` / `app.debug = True`.
+- **Recall fixes**: generic password/api-key rules missed any prefixed name
+  (`DB_PASSWORD`, `STRIPE_API_KEY`); `CLIENT_SECRET` added; `.env*` files now classify
+  as dotenv.
+- **`--proxy URL` and `--ca-bundle PATH`** (`Config.proxy`, `Config.ca_bundle`):
+  explicit only, ambient proxies still ignored, CA is added not substituted, passwords
+  masked via `redact.url_without_password`. Verified through a real proxy.
+
+Corpus: real projects 468 -> 120 findings; training apps lost only test/doc hits
+and gained 4 genuine hardcoded credentials. Smokes: 7 suites, pass on 3.9 and 3.13.
+
+**Phase 2, part 1 (2026-11-14): HTML report and `recon ui` — DONE.**
+- `report/html.py` + `--html PATH`: self-contained, plain-English verdict, findings
+  grouped by rule within severity, fix beside each, coverage section. CSP meta forbids
+  scripts; zero network requests (checked in a real browser); every field escaped
+  (`dev/smoke_report.py` `check_html` plants XSS in every field).
+- `ui.py` + `recon ui` (+ `python -m codereconwork`): stdlib server on 127.0.0.1 only,
+  token in URL, Host check (DNS rebinding), JSON + local Origin for writes, nonce CSP,
+  no-store/no-referrer, page DOM built with textContent only. Same scan
+  (`cli.code_payload`, extracted from `cmd_code`) and same HTML report. One job at a
+  time. `dev/smoke_ui.py`; each security rule mutation-tested.
+- **Fixed a real leak**: private-key findings masked only the BEGIN header, so a key
+  stored on one line (`"-----BEGIN...\nMIIC..."`, common in HCL/JSON/JS) printed its
+  body in every renderer. Snippets now stop after the header
+  (`redact.snippet_through_marker`), and keys are fingerprinted by body, so two keys
+  in one file are no longer merged into one finding.
+
+**Phase 2, part 2 (2026-11-15): `artifacts`, `githist`, `cicd` — DONE.** PR #3 open.
+- `main` was renamed (Code Recon -> Karnak, `codereconwork` -> `karnak_scan`, `recon`
+  -> `karnak`, Apache 2.0) while this branch was open; merged in, all new code renamed.
+- `core/git.py`: every git call hardened (fsmonitor off, hooks/pager/credential helpers
+  neutralised, `--no-ext-diff --no-textconv`, scrubbed `GIT_*`). Plain `git ls-files`
+  runs a repo's `core.fsmonitor`; plain `git log -p` runs its textconv. Both smokes
+  plant one and prove plain git runs it and the scan does not.
+- `artifacts`: presence-based (`git ls-files`, so force-added files count), plus
+  un-ignored untracked sensitive files. Whole-file findings carry `extra.scope="file"`
+  so suppression does not note a missing line for each.
+- `githist`: added lines of the newest `--history-depth` commits on all branches through
+  the same SecretScanner; reported only if the secret is gone from the whole current
+  tree (moved files count as present). Rule ids `history.<rule>`.
+- `cicd`: line-based workflow reader (no YAML dependency) + Dockerfile instruction
+  parser. Unpinned actions aggregated per `owner/action@ref` in `finish()`.
+- Two more pre-existing leaks fixed: short passwords (<6 chars) printed in secret
+  snippets (now `redact.splice_mask`, positional); see the 2026-11-14 private-key fix.
+- CI pinned to ubuntu-24.04 (ubuntu-latest = 26.04 has no Python 3.9). GitGuardian
+  flagged a planted test password; the source no longer has the literal, but the
+  incident on the old commit needs marking as a false positive in GitGuardian.
+- Corpus: real projects 120 -> 145, all genuine action-pinning findings; training apps
+  213 -> 240.
+
+**Double-click app (2026-11-15):** `karnak_scan/app.py` (no args: `ui` at home with a
+15-minute idle shutdown; with args: the full CLI), `packaging/karnak_app.py` (PyInstaller
+entry), `packaging/check_app.py` (stdlib smoke test of a built binary: version, bundled
+rules scan, double-click start/page/Quit/exit), `.github/workflows/app.yml` (Windows
+onefile .exe, macOS windowed .app zipped with ditto, Linux onefile tarred; each
+smoke-tested; tags v* publish a Release via `gh`; PRs touching packaging build too).
+`ui.py` gained `/api/quit`, `/api/ping`, a page heartbeat, `watch_idle`, and flushed
+startup output (the link was lost when stdout was a pipe). Unsigned: SmartScreen and
+Gatekeeper warnings are documented in the README. Linux build verified here (10 MB).
+
+App builds verified on Windows/macOS/Linux in CI (run 43769473329). Version is 0.2.0;
+the release job refuses a tag that disagrees with pyproject. Tag `v0.2.0` once PR #3
+is merged (the owner asked for v0.2.0).
+
+**Web app (2026-11-15):** `karnak_scan/web/` (`brand.py` visual tokens + logo,
+`server.py` hosted scanner, `karnak web`). Public github.com only (`parse_repo` +
+URL rebuilt + `core.git.clone_https`, https-only), quotas, worker pool, size cap,
+clones deleted, reports expire. `Dockerfile` (non-root), `fly.toml`,
+`.github/workflows/web.yml` builds and probes the image (no Docker daemon in the
+sandbox). `dev/smoke_web.py`.
+
+**DESIGN DIRECTION CHANGED:** the owner meant Karnak the Marvel character (sees the
+flaw in everything), not the Egyptian temple. The current "Temple at night" brand
+(eye logo) is provisional. Do NOT copy Marvel's character likeness, costume, Inhumans
+name or art (IP risk for a commercial product); build an original identity on the
+concept: fault lines, the weak point, precision. The owner chose a mix of the three
+proposals with a moving 3D background: now `brand.py` "Fault line" (obsidian/bone, jade
+crack glow, violet shard edges, split-diamond logo) and `BACKGROUND_JS`, a hand-rolled
+canvas crystal split by a plane with orbiting shards (61 fps, no library, reduced-motion
+still frame, pauses when hidden, a scrim keeps text contrast). Still to restyle in the
+brand: the local `karnak ui` page and the HTML report header. Remaining known noise on real projects is mostly
+`mark_safe` and SQL string-building inside Django's own internals — review-worthy
+sinks for an auditor, so left alone.
 
 ## Session 4 (2026-08-24) — the slice closed, and a stale note corrected
 

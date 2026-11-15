@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "karnak-scan"
-version = "0.1.0"
+version = "0.2.0"
 description = "Security reconnaissance for codebases: secrets, dangerous patterns, supply chain, attack surface, and gated live probing"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -68,11 +68,15 @@ class Rule:
 
     # Scoping: languages this applies to, and path globs to include/exclude.
     languages: List[str] = field(default_factory=list)
+    # Languages it must skip, typically because an AST check already covers them properly.
+    not_languages: List[str] = field(default_factory=list)
     paths: List[str] = field(default_factory=list)
     not_paths: List[str] = field(default_factory=list)
 
     def applies_to(self, relpath: str, language: Optional[str]) -> bool:
         if self.languages and (language or "") not in self.languages:
+            return False
+        if language and language in self.not_languages:
             return False
         if self.paths and not any(_glob_match(p, relpath) for p in self.paths):
             return False
@@ -155,6 +159,7 @@ def _rule_from_dict(raw: Dict[str, Any], source: str) -> Rule:
         tags=list(raw.get("tags", [])),
         references=list(raw.get("references", [])),
         languages=[lang.lower() for lang in raw.get("languages", [])],
+        not_languages=[lang.lower() for lang in raw.get("not_languages", [])],
         paths=list(raw.get("paths", [])),
         not_paths=list(raw.get("not_paths", [])),
     )
