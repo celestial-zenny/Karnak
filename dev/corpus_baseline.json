@@ -1,5 +1,6 @@
 {
  "DVWA": {
+  "artifact.database-file": 1,
   "pattern.generic.trust-forwarded-header": 1,
   "pattern.generic.weak-crypto-algorithm": 3,
   "pattern.js.innerhtml-assignment": 3,
@@ -18,6 +19,7 @@
   "secret.private-key.pem": 1
  },
  "Vulnerable-Flask-App": {
+  "artifact.database-file": 1,
   "pattern.generic.default-credentials": 1,
   "pattern.generic.tls-verification-disabled": 1,
   "pattern.js.document-write": 1,
@@ -84,6 +86,8 @@
   "secret.private-key.pem": 1
  },
  "juice-shop": {
+  "artifact.backup-file": 3,
+  "artifact.password-database": 1,
   "pattern.generic.trust-forwarded-header": 5,
   "pattern.iac.tf-open-ingress": 5,
   "pattern.js.document-write": 1,

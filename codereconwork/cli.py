@@ -600,7 +600,7 @@ def _hide_test_code(findings: List[Finding], config: Config, notes: List[str]) -
     for f in findings:
         generic = f.rule_id.startswith(_GENERIC_SECRET_RULES)
         if f.path and (
-            (is_test_context(f.path) and (generic or f.module == "patterns"))
+            (is_test_context(f.path) and (generic or f.module in ("patterns", "artifacts")))
             or (generic and language_for(Path(f.path).name) in _PROSE_LANGUAGES)
         ):
             hidden += 1

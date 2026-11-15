@@ -49,6 +49,9 @@ DETECTION_MEANING: Dict[str, str] = {
     "ast": "found by analysing the code's structure",
     "regex": "found by pattern matching",
     "osv": "found in the OSV.dev vulnerability database",
+    "filename": "found by file name",
+    "filename+content": "found by file name and contents",
+    "git-history": "found in git history",
 }
 
 _SEVERITIES = (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO)

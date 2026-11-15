@@ -346,6 +346,11 @@ def _grouped_by_file(
             # nothing to suppress inline, which is not a failure worth noting.
             out.append((finding, [], None))
             continue
+        if finding.line is None and finding.extra.get("scope") == "file":
+            # About the whole file (a committed keystore, a .env). There is no line to put
+            # a comment on, by design; the baseline still applies.
+            out.append((finding, [], None))
+            continue
         if finding.line is None:
             out.append((
                 finding,

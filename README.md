@@ -165,9 +165,14 @@ Suppression fails closed. If a file can't be re-read, or a finding has no line, 
   not use a terminal. Loopback only, token-protected, nothing uploaded.
 - **Baselines and inline suppression.**
 
+- **`artifacts`** — files that should never be committed: `.env`, private keys and
+  keystores, Terraform state, `.npmrc`/`.pypirc`/`.netrc`/`.git-credentials` with
+  credentials, shell histories, database dumps, backups. Uses `git ls-files`, so files
+  force-added past `.gitignore` are caught, and warns about sensitive files that are not
+  committed yet but not ignored either. `.env` findings name the variables, never values.
+
 **Not built yet:**
 
-- `artifacts` (committed `.env`, `.pem`, `id_rsa`, `.npmrc` tokens, gitignore coverage)
 - `githist` (secrets in git history, especially ones *deleted* before HEAD — they look
   fixed, are still in the object store, and are rarely rotated)
 - `cicd` (GitHub Actions script injection, unpinned actions, Dockerfile issues)

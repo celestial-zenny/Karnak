@@ -62,6 +62,9 @@ CONFIDENCE_ORDER: Tuple[Confidence, ...] = (
 SAFE_EXTRA_KEYS = frozenset(
     {
         "masked",  # core.redact.mask() output - the only sanctioned form of a value
+        "scope",  # "file": the finding is about the whole file and has no line by design
+        "commit",  # githist: short commit id where a since-deleted secret was added
+        "commit_date",
         "occurrences",  # how many times the same credential appeared in the file
         "detection",  # "ast" | "regex" | "parsed"
         "jwt",  # claim metadata, filtered again below; never the token itself
