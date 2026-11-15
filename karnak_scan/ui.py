@@ -576,12 +576,15 @@ connections from this computer only.</p>
         p.className = "empty"; p.textContent = "Showing the first 500 folders. Paste a path to go elsewhere.";
         list.appendChild(p);
       }
-      $("scan").textContent = "Scan “" + data.name + "”";
+      // The whole home folder is never what someone means, and it is slow and huge.
+      const atHome = data.path === data.home;
+      $("scan").disabled = atHome;
+      $("scan").textContent = atHome ? "Open a project folder first" : "Scan “" + data.name + "”";
     });
   }
 
   function startScan() {
-    if (!current) return;
+    if (!current || current.path === current.home) return;
     $("scan").disabled = true;
     show("result", false); show("report", false); show("scanerr", false);
     api("/api/scan", {
