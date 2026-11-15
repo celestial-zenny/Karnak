@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+from .. import __version__
 from .finding import Confidence, Severity
 from .walker import DEFAULT_MAX_BYTES, ScanFile
 
@@ -69,7 +70,7 @@ class Config:
     max_concurrency: int = 16
     rate_limit: float = 0.0  # seconds between requests to one host; 0 = no delay
     audit_log: Optional[Path] = None
-    user_agent: str = "karnak/0.1 (+security-assessment)"
+    user_agent: str = f"karnak/{__version__} (+security-assessment)"
     live_http_paths: bool = True  # probe for exposed well-known paths
     subdomain_discovery: bool = True
 
