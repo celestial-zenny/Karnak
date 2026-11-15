@@ -1,6 +1,5 @@
 # Karnak
 
-*Formerly Code Recon.*
 
 Security reconnaissance for codebases. Finds hardcoded credentials, dangerous code
 patterns, and known-vulnerable dependencies, then reports them to your terminal, to
