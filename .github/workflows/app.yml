@@ -2,8 +2,11 @@ name: app
 
 # Builds the double-click app for Windows, macOS and Linux with PyInstaller. PyInstaller
 # can only build for the OS it runs on, hence one job per OS. Every build is smoke-tested
-# with packaging/check_app.py before it is uploaded. Pushing a tag like v0.2.0 also
-# publishes a GitHub Release with the three downloads; run it by hand for test builds.
+# with packaging/check_app.py before it is uploaded. A release ships either way:
+#   * push a tag like v0.2.0, and this creates the GitHub Release with the downloads, or
+#   * publish a release on GitHub's website (Releases, Draft a new release, new tag
+#     v0.2.0 on main), and this attaches the downloads to it. No terminal needed.
+# Run it by hand for test builds.
 # Pull requests that touch the app or its packaging build and test it too, without
 # releasing anything.
 
@@ -11,6 +14,8 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+  release:
+    types: [published]
   pull_request:
     paths:
       - "packaging/**"
@@ -20,6 +25,12 @@ on:
 
 permissions:
   contents: read
+
+# A release published on the website also creates its tag, which fires the tag push
+# too. One run per ref at a time, so the two never race to create the same release.
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -106,7 +117,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Karnak $GITHUB_REF_NAME" \
-            --generate-notes
+          # Published on the website already: attach (or replace) the downloads.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Karnak $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
