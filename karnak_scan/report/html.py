@@ -27,6 +27,7 @@ import html
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from ..core.finding import Confidence, Finding, Severity
+from ..web.brand import logo_svg
 from .payload import ReportPayload, detection_of
 
 # What each severity means to someone who is not a security engineer.
@@ -60,7 +61,7 @@ _SEVERITIES = (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, 
 _CSS = """
 :root {
   --bg: #f6f7f9; --card: #ffffff; --text: #1b1f24; --muted: #5b6573; --line: #dde1e6;
-  --code-bg: #f1f3f5; --accent: #2457c5;
+  --code-bg: #f1f3f5; --accent: #0B6E46; --brand: #0B6E46; --brand-deep: #1E9E68;
   --critical: #b3261e; --critical-bg: #fde8e7;
   --high: #c2410c; --high-bg: #fdeee5;
   --medium: #a16207; --medium-bg: #fdf5dc;
@@ -70,8 +71,8 @@ _CSS = """
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111418; --card: #1a1f25; --text: #e6e9ed; --muted: #9aa4b1; --line: #2c333b;
-    --code-bg: #0f1216; --accent: #7aa2ff;
+    --bg: #0B0D10; --card: #11151A; --text: #E8EDF2; --muted: #A9B3BF; --line: #29313B;
+    --code-bg: #090B0E; --accent: #6FF0B5; --brand: #3DDC97;
     --critical: #ff8a80; --critical-bg: #3a1b1a;
     --high: #ffab70; --high-bg: #3a2416;
     --medium: #f0c95c; --medium-bg: #352c14;
@@ -81,9 +82,16 @@ _CSS = """
   }
 }
 * { box-sizing: border-box; }
+:root { --display: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif; }
 body { margin: 0; background: var(--bg); color: var(--text);
   font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-main { max-width: 920px; margin: 0 auto; padding: 32px 16px 64px; }
+main { max-width: 920px; margin: 0 auto; padding: 28px 16px 64px; }
+.brandbar { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; padding-bottom: 14px;
+  border-bottom: 1px solid var(--line); color: var(--text); }
+.brandbar svg { width: 24px; height: 24px; }
+.brandbar b { font: 700 13px var(--display); letter-spacing: .32em; }
+.brandbar span { margin-left: auto; font-size: 12px; color: var(--muted); }
+h1, h2, h3 { font-family: var(--display); letter-spacing: -.01em; }
 h1 { font-size: 26px; margin: 0 0 4px; }
 h2 { font-size: 19px; margin: 36px 0 12px; }
 h3 { font-size: 16px; margin: 0; }
@@ -357,6 +365,7 @@ def render(payload: ReportPayload, *, title: Optional[str] = None) -> str:
 </head>
 <body>
 <main>
+<div class="brandbar">{logo_svg()}<b>KARNAK</b><span>Security report</span></div>
 <h1>{_e(heading)}</h1>
 <p class="meta">{_e(when_text)}{" · " if when_text else ""}{_e(payload.tool_name)} {_e(payload.tool_version)}</p>
 <div class="verdict {css_class}"><strong>{_e(headline)}</strong>{_e(explanation)}</div>

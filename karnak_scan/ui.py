@@ -45,6 +45,7 @@ from . import __version__
 from .core.context import Config
 from .report import ReportPayload, json_out, sarif
 from .report import html as html_report
+from .web import brand
 
 MAX_LISTED_DIRS = 500
 
@@ -268,7 +269,12 @@ class Handler(BaseHTTPRequestHandler):
         route = url.path
         if route == "/":
             nonce = secrets.token_urlsafe(16)
-            page = _PAGE.replace("{{NONCE}}", nonce).replace("{{VERSION}}", __version__)
+            page = (
+                _PAGE.replace("{{NONCE}}", nonce)
+                .replace("{{VERSION}}", __version__)
+                .replace("{{LOGO}}", brand.logo_svg())
+                .replace("{{BG_JS}}", brand.BACKGROUND_JS)
+            )
             self._send(
                 200,
                 page.encode(),
@@ -435,12 +441,18 @@ _PAGE = """<!DOCTYPE html>
 <meta name="referrer" content="no-referrer">
 <title>Karnak</title>
 <style>
-:root { --bg:#f6f7f9; --card:#fff; --text:#1b1f24; --muted:#5b6573; --line:#dde1e6; --accent:#2457c5;
-  --accent-text:#fff; --hover:#eef2f8; --bad:#b3261e; --bad-bg:#fde8e7; --ok:#15803d; --ok-bg:#e5f5ea;
-  --warn:#8a5a00; --warn-bg:#fff4d6; }
-@media (prefers-color-scheme: dark) { :root { --bg:#111418; --card:#1a1f25; --text:#e6e9ed; --muted:#9aa4b1;
-  --line:#2c333b; --accent:#7aa2ff; --accent-text:#0b1220; --hover:#222932; --bad:#ff8a80; --bad-bg:#3a1b1a;
-  --ok:#6fd391; --ok-bg:#15301f; --warn:#f0c95c; --warn-bg:#352c14; } }
+:root { --bg:#0B0D10; --card:rgba(17,21,26,.82); --text:#E8EDF2; --muted:#A9B3BF; --line:#29313B; --accent:#3DDC97;
+  --accent-text:#0B0D10; --hover:#161B22; --bad:#FFB3AB; --bad-bg:rgba(240,106,94,.14); --ok:#6FF0B5; --ok-bg:rgba(61,220,151,.12);
+  --warn:#FFA24A; --warn-bg:rgba(255,162,74,.12);
+  --display:"SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif; }
+html { color-scheme: dark; }
+#bg3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.scrim { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(11,13,16,.62); }
+main { position: relative; z-index: 1; }
+.brand { display: inline-flex; align-items: center; gap: 12px; }
+.brand svg { width: 28px; height: 28px; }
+.brand h1 { font: 700 18px var(--display); letter-spacing: .32em; }
+.card { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--text);
   font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
@@ -481,8 +493,10 @@ iframe { width:100%; border:1px solid var(--line); border-radius: 12px; backgrou
 </style>
 </head>
 <body>
+<canvas id="bg3d" data-intensity="0.55" aria-hidden="true"></canvas>
+<div class="scrim" aria-hidden="true"></div>
 <main>
-<div class="top"><h1>Karnak</h1><button class="btn" id="quit" type="button">Quit</button></div>
+<div class="top"><div class="brand">{{LOGO}}<h1>KARNAK</h1></div><button class="btn" id="quit" type="button">Quit</button></div>
 <p class="lede">Find leaked passwords, API keys and risky code in a project folder. The scan runs on this
 computer; your code is not uploaded anywhere.</p>
 
@@ -529,7 +543,7 @@ computer; your code is not uploaded anywhere.</p>
 <p class="lede" style="margin-top:24px;font-size:13px">Karnak {{VERSION}} · runs locally, accepts
 connections from this computer only.</p>
 </main>
-<script nonce="{{NONCE}}">
+<script nonce="{{NONCE}}">{{BG_JS}}
 (function () {
   "use strict";
   const token = new URLSearchParams(location.search).get("t") || "";

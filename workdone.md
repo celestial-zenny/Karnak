@@ -80,7 +80,17 @@ art: that is an IP risk for a commercial product. The owner has been told this.
 
 ## Restyle progress (session of 2026-11-16)
 
-(Filled in at the end of that session; if this still says "started", check `git log` and
-the open PR on branch `ccr-411742fd-712r8i`.)
+**Done** (on PR #5's branch):
+- `karnak ui` (desktop app page in `karnak_scan/ui.py`): always-dark Fault-line palette,
+  split-diamond logo and wordmark, the canvas crystal at intensity 0.55 behind a scrim.
+  The page template gets `{{LOGO}}` and `{{BG_JS}}` filled from `web/brand.py` at serve time.
+- HTML report (`karnak_scan/report/html.py`): Karnak logo bar, jade accent (#0B6E46 in
+  light mode, 6.3:1 on white), obsidian dark mode. It stays light/dark and printable,
+  because it is a client deliverable. `dev/smoke_report.py` now allows exactly the one
+  logo `<svg>`, and still fails if escaping is removed.
+- All 12 suites pass on 3.9 and 3.13. Checked in Chromium: no page errors, no external
+  requests.
 
-Status: started.
+**Not done / ideas:** the desktop app's tagline still uses the old wording (could adopt
+"Every system has a flaw"); terminal output has no brand colours; no app icon file for the
+PyInstaller builds yet (would need an .ico/.icns made from the logo).
