@@ -558,8 +558,12 @@ def check_html(payload: ReportPayload) -> None:
     check(page.startswith("<!DOCTYPE html>"), "html: not a full document")
     check("default-src 'none'" in page, "html: the Content-Security-Policy meta is missing")
     tags = re.findall(r"<\s*([a-zA-Z]+)", page)
-    for bad in ("script", "img", "iframe", "svg", "link", "object", "embed"):
+    for bad in ("script", "img", "iframe", "link", "object", "embed"):
         check(bad not in {t.lower() for t in tags}, f"html: a <{bad}> element reached the page")
+    # The brand logo is the one legitimate <svg>; an injected one would add another.
+    logo_count = html_report.render(ReportPayload()).count("<svg")
+    check(page.count("<svg") == logo_count, "html: an extra <svg> element reached the page")
+    check("<svg onload" not in page, "html: the hostile <svg onload> was not escaped")
     check("onerror=" not in page.replace("onerror=alert(1)&gt;", ""), "html: an event handler escaped")
     check('href="javascript:' not in page, "html: a javascript: reference became a link")
     check("@import" not in page and "url(" not in page, "html: the stylesheet fetches something")
