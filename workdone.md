@@ -52,7 +52,11 @@ art: that is an IP risk for a commercial product. The owner has been told this.
 3. **Deploy the website**: the owner must do it (`fly launch --copy-config --no-deploy`,
    `fly deploy`). No hosting account is available to Claude sessions. Walk them through it
    step by step; they are on a phone and need a computer for this.
-4. **Phase 3**: publish as a GitHub Action and on PyPI (`karnak-scan`).
+4. **Phase 3**: PyPI publishing is set up (`.github/workflows/pypi.yml`, trusted publishing,
+   no stored token; runs on every published release, or by hand). The owner does a one-time
+   pending-publisher setup on pypi.org (owner celestial-zenny, repo Karnak, workflow
+   pypi.yml, environment pypi), then runs the workflow once to upload 0.2.0. Still to do:
+   the GitHub Action.
 5. Later: code signing (Apple $99/yr plus a Windows certificate), an app icon for the
    builds, the paid online product.
 
