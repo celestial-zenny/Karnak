@@ -58,8 +58,8 @@ pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs 
 ## No terminal? Use the app
 
 **Download it.** Each [release](https://github.com/celestial-zenny/Karnak/releases) has a
-ready-to-run app; nothing else to install, not even Python. (The first release, v0.2.0,
-has not been published yet; until it is, use `karnak ui` below.)
+ready-to-run app; nothing else to install, not even Python. The latest is
+[v0.2.0](https://github.com/celestial-zenny/Karnak/releases/tag/v0.2.0).
 
 | System | Download | First launch |
 |--------|----------|--------------|
@@ -254,8 +254,8 @@ AI-built apps comes later.
 | Phase | What | State |
 |-------|------|-------|
 | 1. Trust | Noise brought down on real code (`dev/corpus.py`), missed secrets fixed, `--proxy` / `--ca-bundle` | **Done** |
-| 2. Checks and deliverables | `artifacts`, `githist`, `cicd`; HTML report; `karnak ui`; double-click app; `karnak web` | **Mostly done.** Left: restyle the `karnak ui` page and HTML report header in the new "Fault line" look; the `surface` module |
-| 3. Free release | Tag and publish v0.2.0 with the apps; a GitHub Action; a PyPI package | Next |
+| 2. Checks and deliverables | `artifacts`, `githist`, `cicd`; HTML report; `karnak ui`; double-click app; `karnak web` | **Mostly done.** Left: the `surface` module |
+| 3. Free release | Publish v0.2.0 with the apps (**done**); a GitHub Action; a PyPI package | **In progress** |
 | 4. Paid product | Hosted scanning service | Later |
 
 The gated `live/` probes (DNS, certificate transparency, TCP connect, TLS, HTTP headers)
