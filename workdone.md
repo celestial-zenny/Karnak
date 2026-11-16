@@ -1,7 +1,7 @@
 # Work done: handoff for the next Claude session
 
 Read this first, then `RESUME.md` (older, deeper engineering notes) and `README.md`.
-Last updated 2026-11-16.
+Last updated 2026-11-16 (after the v0.2.0 release).
 
 ## What Karnak is
 
@@ -16,7 +16,7 @@ Linux) and a hosted website (`karnak web`). Package `karnak_scan`, repo
 for people who build apps with AI tools later. Owner is often on a phone: keep replies short
 and plain, avoid jargon, and say what they need to do in numbered steps.
 
-## State of the code (PRs #3 and #4 are merged into `main`; PR #5 is open)
+## State of the code (all merged into `main`: PRs #1 to #6)
 
 | Area | Where | Notes |
 |---|---|---|
@@ -29,9 +29,17 @@ and plain, avoid jargon, and say what they need to do in numbered steps.
 | Brand | `karnak_scan/web/brand.py` | "Fault line": obsidian/bone, jade (#3DDC97) crack glow, violet (#8B5CF6) shards, split-diamond logo, animated canvas crystal background (`BACKGROUND_JS`) |
 | Version | `pyproject.toml`, `karnak_scan/__init__.py` | 0.2.0 |
 
-**PR #5** (branch `ccr-411742fd-712r8i`) is open and green: it lets a release published on
-GitHub's website build and attach the apps. This file and the restyle ride on the same PR,
-because sessions can only push to that one branch. Merge it before publishing v0.2.0.
+**Released: v0.2.0** (2026-11-16), https://github.com/celestial-zenny/Karnak/releases/tag/v0.2.0
+with `Karnak-windows.exe`, `Karnak-macos.zip` and `Karnak-linux.tar.gz` attached by
+`app.yml`. It was published from GitHub's website; the release-published path worked first
+time (both the tag-push and release runs passed, and the second re-uploaded with
+`--clobber`). The website's Download buttons point at `releases/latest/download/...`, so
+they now work.
+
+To release next time: bump `version` in `pyproject.toml` and `__version__` in
+`karnak_scan/__init__.py` (the release job refuses a tag that doesn't match), merge, then
+Releases, Draft a new release, new tag `vX.Y.Z` on `main`, **Publish release** (not
+"Save draft": a draft creates no tag, so nothing runs).
 
 Design note: the owner named it after Marvel's Karnak (who sees the flaw in everything).
 Use the **concept** only. Never use Marvel's character likeness, costume, Inhumans name or
@@ -39,17 +47,14 @@ art: that is an IP risk for a commercial product. The owner has been told this.
 
 ## Open items, in priority order
 
-1. **Merge PR #5, then publish v0.2.0 (owner actions, not yet done).** On GitHub: Releases, Draft a new
-   release, new tag `v0.2.0` on `main`, Publish. `app.yml` then builds, tests and attaches
-   the three apps (PR #5 made this work from the website). That path has never run for
-   real, so after it runs, check the release has `Karnak-windows.exe`,
-   `Karnak-macos.zip` and `Karnak-linux.tar.gz`.
-2. **Restyle the desktop app (`karnak ui`) and the HTML report in the Fault line brand.**
-   In progress in the session that wrote this file; see the bottom section for status.
+1. ~~Publish v0.2.0~~: **done** 2026-11-16 (see above).
+2. ~~Restyle the desktop app and the HTML report~~: **done** (PR #6; see the bottom section).
 3. **Deploy the website**: the owner must do it (`fly launch --copy-config --no-deploy`,
-   `fly deploy`). No hosting account is available to Claude sessions.
+   `fly deploy`). No hosting account is available to Claude sessions. Walk them through it
+   step by step; they are on a phone and need a computer for this.
 4. **Phase 3**: publish as a GitHub Action and on PyPI (`karnak-scan`).
-5. Later: code signing (Apple $99/yr plus a Windows certificate), the paid online product.
+5. Later: code signing (Apple $99/yr plus a Windows certificate), an app icon for the
+   builds, the paid online product.
 
 ## How to work on it
 
