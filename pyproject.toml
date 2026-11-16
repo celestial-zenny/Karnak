@@ -23,6 +23,12 @@ classifiers = [
 # onto a host with no package installs available. See [project.optional-dependencies].
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/celestial-zenny/Karnak"
+Source = "https://github.com/celestial-zenny/Karnak"
+Issues = "https://github.com/celestial-zenny/Karnak/issues"
+Releases = "https://github.com/celestial-zenny/Karnak/releases"
+
 [project.optional-dependencies]
 # Nicer terminal tables. Falls back to a plain ANSI renderer when absent.
 pretty = ["rich>=13.0"]

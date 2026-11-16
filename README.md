@@ -37,6 +37,12 @@ $ karnak code .
 Python 3.9 or newer.
 
 ```bash
+pip install karnak-scan
+```
+
+That gives you the `karnak` command. To install from source instead:
+
+```bash
 git clone https://github.com/celestial-zenny/karnak.git
 cd karnak
 pip install .
@@ -51,8 +57,8 @@ python3 -m karnak_scan.cli code /path/to/project
 Two optional extras, both with working fallbacks:
 
 ```bash
-pip install '.[pretty]'   # rich tables instead of the plain ANSI renderer
-pip install '.[yaml]'     # load YAML-authored custom rule packs (bundled packs are JSON)
+pip install 'karnak-scan[pretty]'   # rich tables instead of the plain ANSI renderer
+pip install 'karnak-scan[yaml]'     # load YAML-authored custom rule packs (bundled packs are JSON)
 ```
 
 ## No terminal? Use the app
@@ -319,4 +325,4 @@ friends) so the detectors have something to catch.
 
 ## License
 
-Apache 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache 2.0. See [LICENSE](https://github.com/celestial-zenny/Karnak/blob/main/LICENSE) and [NOTICE](https://github.com/celestial-zenny/Karnak/blob/main/NOTICE).
