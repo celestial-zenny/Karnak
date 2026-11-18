@@ -1,7 +1,7 @@
 # Work done: handoff for the next Claude session
 
 Read this first, then `RESUME.md` (older, deeper engineering notes) and `README.md`.
-Last updated 2026-11-16 (after the v0.2.0 release).
+Last updated 2026-11-18 (license change and LinkedIn launch copy).
 
 ## What Karnak is
 
@@ -18,7 +18,7 @@ or "Fair Source", not "open source", in copy.
 for people who build apps with AI tools later. Owner is often on a phone: keep replies short
 and plain, avoid jargon, and say what they need to do in numbered steps.
 
-## State of the code (all merged into `main`: PRs #1 to #6)
+## State of the code (all merged into `main`: PRs #1 to #10)
 
 | Area | Where | Notes |
 |---|---|---|
@@ -46,6 +46,35 @@ Releases, Draft a new release, new tag `vX.Y.Z` on `main`, **Publish release** (
 Design note: the owner named it after Marvel's Karnak (who sees the flaw in everything).
 Use the **concept** only. Never use Marvel's character likeness, costume, Inhumans name or
 art: that is an IP risk for a commercial product. The owner has been told this.
+
+## License (changed 2026-11-17, PR #10)
+
+- `LICENSE` is the official FSL-1.1-ALv2 (Functional Source License, "Fair Source") template,
+  copyright Ekuma Kelechi Azubuike (the owner). Anyone may use, change and share it for any
+  purpose except a competing product or service; each version becomes Apache 2.0 on its
+  second anniversary.
+- v0.2.0 and earlier were released under Apache 2.0 and stay that way (see `NOTICE`). FSL
+  applies from the next release.
+- Updated to match: `pyproject.toml` (`license = { text = "FSL-1.1-ALv2" }`), the README's
+  License section, and the website footer and copy in `karnak_scan/web/server.py`.
+- In any copy, say "Fair Source" or "source-available", never "open source".
+
+## Marketing: LinkedIn launch (`docs/marketing/`)
+
+- `linkedin-post.md`: the short post, ready to paste. `linkedin-article.md`: the long-form
+  article ("Every System Has a Flaw. Here's Why I Built a Tool to Find It First."), with
+  image placements marked.
+- Images (made at 2x: 2400px wide, the square ones 2160px): `karnak-linkedin-hero.png` (cover),
+  `-hero-square.png`, `-features.png`, `-app.png`, `-report.png`, `-site.png` (the
+  website; it's not live yet, so call it "coming soon").
+- Copy rules from the owner: don't mention the old name (coderecon/codereconz) and don't
+  call it open source. Facts the copy uses: 74% fewer false alarms (468 to 120 findings on
+  the healthy projects of the 17-repo corpus, measured before the cicd check was added), more
+  than 40 kinds of secret (47 rules in `rules/secrets.json`), and the self-found leaks
+  (PEM key bodies, short passwords, hostile-repo git hooks).
+- To redo images: the HTML sources and the Playwright script (`li.js`) lived in the
+  session scratchpad and are gone. Rebuild from the brand in `web/brand.py` and screenshots
+  of `karnak ui`, the HTML report and `karnak web` taken in Chromium.
 
 ## Open items, in priority order
 
