@@ -325,4 +325,16 @@ friends) so the detectors have something to catch.
 
 ## License
 
-Apache 2.0. See [LICENSE](https://github.com/celestial-zenny/Karnak/blob/main/LICENSE) and [NOTICE](https://github.com/celestial-zenny/Karnak/blob/main/NOTICE).
+Karnak is **Fair Source**, under the
+[Functional Source License 1.1 (FSL-1.1-ALv2)](https://github.com/celestial-zenny/Karnak/blob/main/LICENSE).
+In plain words:
+
+- **You can** read, use, modify and share it, for any purpose except competing with
+  Karnak: scan your own code, your company's code, or a client's code as part of a
+  pentest or audit.
+- **You can't** use it to offer a competing product or service, such as another hosted
+  code scanner built on Karnak.
+- **Every version becomes Apache 2.0 two years after its release**, with no restrictions.
+
+Versions up to and including 0.2.0 were released under Apache 2.0 and stay that way. See
+[NOTICE](https://github.com/celestial-zenny/Karnak/blob/main/NOTICE).

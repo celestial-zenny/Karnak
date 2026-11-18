@@ -487,7 +487,7 @@ def _frame(title: str, body: str, nonce: str, script: str = "", *, intensity: fl
   <div class="nav-links"><a class="hide-sm" href="/#checks">What it checks</a><a href="/#download">Download</a><a href="{SOURCE_URL}">Source</a></div>
 </nav>
 {body}
-<footer class="site">Karnak {__version__} · open source under Apache 2.0 · <a href="{SOURCE_URL}">github.com/celestial-zenny/Karnak</a></footer>
+<footer class="site">Karnak {__version__} · Fair Source (FSL-1.1, Apache 2.0 after two years) · <a href="{SOURCE_URL}">github.com/celestial-zenny/Karnak</a></footer>
 </div>
 <script nonce="{nonce}">{brand.BACKGROUND_JS}{script}</script>
 </body>
@@ -556,7 +556,7 @@ def landing_page(nonce: str) -> str:
       <li>Credentials are never shown in full: only the first and last characters and the length.</li>
       <li>Online scans download a public repository, scan it, and delete it straight away. Reports expire after an hour.</li>
       <li>The desktop app runs entirely on your computer, with nothing uploaded.</li>
-      <li>Open source: every check is in the code for anyone to read.</li>
+      <li>Source available: every check is in the code for anyone to read.</li>
     </ul>
   </div>
   <div class="card" id="download">

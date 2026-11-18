@@ -10,7 +10,9 @@ patterns, vulnerable dependencies, committed sensitive files, secrets in git his
 CI/Docker problems. Output: terminal, JSON, SARIF, and a plain-English HTML report. It ships
 as a CLI (`karnak`), a local browser app (`karnak ui`), double-click apps (Windows/macOS/
 Linux) and a hosted website (`karnak web`). Package `karnak_scan`, repo
-`celestial-zenny/Karnak` (renamed from `codereconz`; the old name redirects). Apache 2.0.
+`celestial-zenny/Karnak` (renamed from `codereconz`; the old name redirects). License: FSL-1.1-ALv2 ("Fair Source")
+from after 0.2.0; 0.2.0 and earlier stay Apache 2.0 (see NOTICE). Say "source-available"
+or "Fair Source", not "open source", in copy.
 
 **Owner's direction:** a tool for pentesters and consultants first; a paid online scanner
 for people who build apps with AI tools later. Owner is often on a phone: keep replies short
