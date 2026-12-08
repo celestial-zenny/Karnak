@@ -296,6 +296,36 @@ touched can be appended to an `--audit-log`.
 
 Only scan things you own or have written permission to test.
 
+## Running tests
+
+Karnak has no test dependencies: each suite in `dev/` is a plain Python script that
+builds its own fixtures, runs the real scanner against them, and exits non-zero on the
+first failure. Run all 12 suites from the repository root:
+
+```bash
+for s in dev/smoke*.py; do python3 "$s" || exit 1; done
+```
+
+Or run one suite on its own, for example `python3 dev/smoke_patterns.py`. What each suite
+covers:
+
+| Suite | Checks |
+| --- | --- |
+| `smoke.py` | End-to-end walk and secret detection, masking, near-miss rejection |
+| `smoke_patterns.py` | Python AST checks, regex rules, confidence cap, comment filter |
+| `smoke_report.py` | Terminal, JSON, SARIF and HTML output; no credential leaks; XSS escaping |
+| `smoke_suppress.py` | Baselines and inline `karnak:ignore`; fails closed |
+| `smoke_noise.py` | Test and fixture paths hidden and counted |
+| `smoke_deps.py` | Lockfile parsing and OSV vulnerability lookups |
+| `smoke_httpcache.py` | HTTP client, proxy and CA handling, SQLite cache |
+| `smoke_artifacts.py` | Committed keys, `.env` files and other sensitive artifacts |
+| `smoke_githist.py` | Secrets deleted from the tree but still in git history; hardened git calls |
+| `smoke_cicd.py` | GitHub Actions and Dockerfile checks |
+| `smoke_ui.py` | Local `karnak ui` server security (token, Host check, CSP) |
+| `smoke_web.py` | Hosted `karnak web` scanner limits and input validation |
+
+Requires Python 3.9 or newer.
+
 ## Measuring noise
 
 `dev/corpus.py` scans 17 pinned public repositories, ten ordinary projects (Django, Flask,
